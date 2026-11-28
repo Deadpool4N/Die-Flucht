@@ -2129,7 +2129,7 @@ function mpWorld(w){const V=MP.v;
  Object.keys(V.tr).forEach(k=>{if(!ids[k]){RM[15].g.remove(V.tr[k]);delete V.tr[k]}})}
 /* ---------- Netzwerk (PeerJS) ---------- */
 const MPCFG={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]}};
-function mpLib(cb){if(window.Peer)return cb(null);const urls=['https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];let i=0;
+function mpLib(cb){if(window.Peer)return cb(null);const urls=['https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];let i=0;
  const next=()=>{if(i>=urls.length)return cb(new Error('Multiplayer braucht Internet. Die Bibliothek konnte nicht geladen werden (nur auf der Webseite nutzbar).'));const s=document.createElement('script');s.src=urls[i++];s.onload=()=>cb(null);s.onerror=next;document.head.appendChild(s)};next()}
 function mpCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<6;i++)c+=a[Math.floor(Math.random()*a.length)];return c}
 function mpSave(){try{localStorage.setItem('dfName',MP.name)}catch(e){}}

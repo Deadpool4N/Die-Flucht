@@ -8284,6 +8284,18 @@ function whMultiSum(R,d){const ks=Object.keys(R.cnt).sort((a,b)=>WHPR[a].w-WHPR[
  if(g('egadd'))g('egadd').onclick=()=>{const r=g('egsel').value,n=Math.max(1,Math.floor(+g('egn').value)||1);set(r,n);m('✅ '+n.toLocaleString('de-DE')+' × '+r+'es Ei erhalten.')};
  if(g('eginf'))g('eginf').onclick=()=>{const r=g('egsel').value;const d=petD();d.e=d.e||{};d.e[r]=INF;petSave(d);m('✅ '+r+'es Ei: unendlich ('+INF.toLocaleString('de-DE')+').')};
  if(g('egallinf'))g('egallinf').onclick=()=>{const d=petD();d.e=d.e||{};PETR.forEach(r=>{d.e[r]=INF});petSave(d);m('✅ Alle Eier-Sorten unendlich.')}}}
+/* ===== Telefon: Verbindungstest (zeigt, woran es hängt) ===== */
+let PHD='';
+async function phDiag(){const out=[];const log=t=>{out.push(t);PHD=out.join('\n');try{phRender(1)}catch(e){}};
+ PHD='Test läuft …';try{phRender(1)}catch(e){}
+ log('Internet: '+(navigator.onLine?'ja':'NEIN (Gerät meldet offline)'));
+ log('Bibliothek: '+(typeof Peer!=='undefined'?'geladen ✅':'nicht geladen ❌ (CDN blockiert?)'));
+ if(typeof Peer==='undefined'){await new Promise(r=>mpLib(e=>{log(e?'Laden jetzt: Fehler ❌':'Laden jetzt: ok ✅');r()}))}
+ try{const c=new AbortController();const t=setTimeout(()=>c.abort(),7000);const r=await fetch('https://0.peerjs.com/peerjs/id?ts='+Date.now(),{signal:c.signal,cache:'no-store'});clearTimeout(t);log('Telefon-Server (HTTP): '+(r.ok?'erreichbar ✅':'Antwort '+r.status+' ❌'))}catch(e){log('Telefon-Server (HTTP): nicht erreichbar ❌ ('+(e&&e.name==='AbortError'?'Zeitüberschreitung':'blockiert/offline')+')')}
+ await new Promise(res=>{let done=false;const fin=t=>{if(done)return;done=true;log(t);res()};try{const id='dfdiag'+Math.random().toString(36).slice(2,8);const ws=new WebSocket('wss://0.peerjs.com/peerjs?key=peerjs&id='+id+'&token='+Math.random().toString(36).slice(2));ws.onopen=()=>{fin('Telefon-Server (Live-Verbindung): ok ✅');try{ws.close()}catch(e){}};ws.onerror=()=>fin('Telefon-Server (Live-Verbindung): Fehler ❌ (Netz/Schutz blockiert WebSocket?)');setTimeout(()=>{fin('Telefon-Server (Live-Verbindung): Zeitüberschreitung ❌');try{ws.close()}catch(e){}},7000)}catch(e){fin('Live-Verbindung: nicht möglich ❌ '+(e&&e.message))}});
+ log('Mikrofon: '+(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia?'Browser kann es':'Browser erlaubt kein Mikrofon ❌'));
+ log('Dein Telefon-Name: '+(phMe()||'(keiner)')+' · '+(PH.on?'online ✅':'offline ❌')+(PH.err?' · '+PH.err:''))}
+{const _r=phRender;phRender=function(){const r=_r.apply(this,arguments);try{const p=document.getElementById('php');if(p&&p.style.display!=='none'){const b=p.querySelector('#phb');if(b&&!b.querySelector('#phdiag')){b.insertAdjacentHTML('beforeend','<div style="margin-top:12px;border-top:1px solid #ffffff22;padding-top:10px"><button class="pill" id="phdiag" style="padding:9px 16px;font-size:14px">🔧 Verbindungstest</button><pre id="phdo" style="white-space:pre-wrap;font-size:12px;opacity:.9;margin:8px 0 0;font-family:inherit">'+vcEsc(PHD)+'</pre></div>');b.querySelector('#phdiag').onclick=()=>{phDiag()}}}}catch(e){}return r}}
 menuStart();
 requestAnimationFrame(frame);
 </script></body></html>

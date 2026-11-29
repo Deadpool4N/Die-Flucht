@@ -6951,7 +6951,7 @@ function isStreams(){IS.wat=[];IS.wseg=[];const defs=[[.6,3.9,5,.9],[2.4,5.5,-4,
  defs.forEach(d=>{const R0=ISR-9,a0=d[0],a1=d[1],P0=[Math.cos(a0)*R0,Math.sin(a0)*R0],P1=[Math.cos(a1)*R0,Math.sin(a1)*R0],C=[Math.cos((a0+a1)/2+d[3])*62,Math.sin((a0+a1)/2+d[3])*62];let prev=null;
   for(let i=0;i<=64;i++){const t=i/64,u=1-t,bx=u*u*P0[0]+2*u*t*C[0]+t*t*P1[0],bz=u*u*P0[1]+2*u*t*C[1]+t*t*P1[1],dx=P1[0]-P0[0],dz=P1[1]-P0[1],L=Math.hypot(dx,dz)||1,m=Math.sin(t*d[2]*3)*3.2,x=bx+(-dz/L)*m,z=bz+(dx/L)*m;
    if(prev){const sx=x-prev[0],sz=z-prev[1];IS.wseg.push([(x+prev[0])/2,(z+prev[1])/2,Math.hypot(sx,sz),Math.atan2(sx,sz)])}IS.wat.push([x,z]);prev=[x,z]}})}
-const isWater=(x,z)=>{const w=IS.wat;if(!w||!w.length)return false;for(let i=0;i<w.length;i++){if(Math.abs(w[i][0]-x)<2.4&&Math.abs(w[i][1]-z)<2.4&&Math.hypot(w[i][0]-x,w[i][1]-z)<2.0)return true}return false};
+let isWater=(x,z)=>{const w=IS.wat;if(!w||!w.length)return false;for(let i=0;i<w.length;i++){if(Math.abs(w[i][0]-x)<2.4&&Math.abs(w[i][1]-z)<2.4&&Math.hypot(w[i][0]-x,w[i][1]-z)<2.0)return true}return false};
 function isInst(geo,col,n,fn,emi){const m=new THREE.InstancedMesh(geo,emi!=null?M(col,emi):M(col),n),o=new THREE.Object3D();for(let i=0;i<n;i++){fn(o,i);o.updateMatrix();m.setMatrixAt(i,o.matrix)}m.frustumCulled=false;m.instanceMatrix.needsUpdate=true;ISG.add(m);return m}
 function isJungle(){try{const rp=(minD)=>{for(let k=0;k<20;k++){const a=isRnd()*6.283,d=minD+isRnd()*(ISR-6-minD),x=Math.cos(a)*d,z=Math.sin(a)*d;if(!isWater(x,z))return [x,z]}return null};
   const B=new THREE.BoxGeometry(1,1,1);
@@ -7960,7 +7960,7 @@ function isShovel(){const f=isFw(),px=pos.x-ISK,pz=pos.z,here=isHoleAt(px,pz);
  if(IS.holes.length>=40){isMsg('Maximal 40 Löcher');return}
  if(isWater(x,z)||Math.hypot(x,z)>ISR-6){isMsg('Hier kannst du nicht graben');return}
  if(isBlk(x,z,.9)||IS.nodes.some(n=>n.alive&&n.t!=='bush'&&Math.hypot(n.x-x,n.z-z)<1.3)){isMsg('Hier ist etwas im Weg');return}
- IS.holes.push({x,z,g:isHoleMk(x,z),cov:false,spk:false,uses:0,hp:100,id:IS.holes.length});isMsg('🪏 Loch gegraben – lauf hinein für einen Bunker, mit Spitzen wird es zur Falle');try{sfx('thud')}catch(e){}}
+ IS.holes.push({x,z,g:isHoleMk(x,z),cov:false,spk:false,uses:0,hp:100,id:IS.holes.length});isMsg('🪏 Loch gegraben – lauf hinein für einen Bunker, mit Spitzen wird es zur Falle · Spitzhacke im Loch: tiefer graben');try{sfx('thud')}catch(e){}}
 /* Hauptschleife */
 {const _t=isTick;isTick=function(dt,now){
   if(IS.on){const px=pos.x-ISK,pz=pos.z;IS.hole=isHoleAt(px,pz);
@@ -8183,13 +8183,19 @@ try{ACCK.push('dfShopFree')}catch(e){}
 const shopFreeLeft=()=>{try{return Math.max(0,(+localStorage.getItem('dfShopFree')||0)-Date.now())}catch(e){return 0}};
 const shopFreeOn=()=>shopFreeLeft()>0;
 let FREEBUY=0;
+
+try{ACCK.push('dfTokens')}catch(e){}
+function tkList(){try{const a=JSON.parse(localStorage.getItem('dfTokens')||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='number'&&x>Date.now()).sort((p,q)=>p-q):[]}catch(e){return[]}}
+function tkSave(a){try{localStorage.setItem('dfTokens',JSON.stringify(a))}catch(e){}}
+function tkAdd(){const a=tkList();a.push(Date.now()+14*86400e3);tkSave(a)}
+function tkActivate(){const a=tkList();if(!a.length)return false;a.shift();tkSave(a);const base=Math.max(Date.now(),+localStorage.getItem('dfShopFree')||0);try{localStorage.setItem('dfShopFree',String(base+48*3600*1000))}catch(e){}try{accSave(true)}catch(e){}return true}
 {const _i=cxInfOn;cxInfOn=function(){return _i.apply(this,arguments)||FREEBUY>0}}
 ['cxBuySkin','cxBuyItem','cxBuyCar','petBuyEgg','petBuyN','bpBuyPrem','bpBuyLevel'].forEach(nm=>{try{const f=eval(nm);if(typeof f!=='function')return;const w=function(){if(!shopFreeOn())return f.apply(this,arguments);FREEBUY++;try{return f.apply(this,arguments)}finally{FREEBUY--}};eval(nm+'=w')}catch(e){console.error('free wrap',nm,e)}});
 {const _sa=shopAvail;shopAvail=function(k,id){return shopFreeOn()||_sa.apply(this,arguments)}}
 {const f=1-.0001/Object.keys(WHPR).reduce((s,k)=>s+WHPR[k].w,0);Object.keys(WHPR).forEach(k=>{WHPR[k].w=+(WHPR[k].w*f).toFixed(5)});
  WHPR.tk={t:'🎟 Shop-Token: 2 Tage alles gratis',i:'🎟',w:.0001,tk:1,col:'#ff2bd6'};WHSL.splice(9,0,'tk')}
-{const _a=whApply;whApply=function(id){if(id==='tk'){const base=Math.max(Date.now(),+localStorage.getItem('dfShopFree')||0);try{localStorage.setItem('dfShopFree',String(base+48*3600*1000))}catch(e){}try{accSave(true)}catch(e){}
-   ojPlay();return {tkfx:1,txt:'🎟 SHOP-TOKEN!',sub:'Der ganze Shop ist 48 Stunden gratis (Skins, Eier, Autos, Pass …)'}}
+{const _a=whApply;whApply=function(id){if(id==='tk'){tkAdd();try{accSave(true)}catch(e){}
+   ojPlay();return {tkfx:1,txt:'🎟 SHOP-TOKEN!',sub:'Aktiviere ihn im Shop (du hast 2 Wochen Zeit) – dann ist 2 Tage lang alles kostenlos. Es gibt dafür keine Münzen.'}}
   const r=_a.apply(this,arguments);if(id==='eK'&&r)r.egfx=1;return r}}
 function fxBase(id,bg,extraCss){let d=document.getElementById(id);if(d)d.remove();d=document.createElement('div');d.id=id;d.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:10120;display:flex;flex-direction:column;align-items:center;justify-content:center;background:'+bg+';font-family:-apple-system,system-ui,sans-serif;text-align:center;overflow:hidden;color:#fff;'+(extraCss||'');return d}
 function fxClose(d,done,ms){let fin=false;const end=()=>{if(fin)return;fin=true;try{d.remove()}catch(e){}try{done&&done()}catch(e){}};d.addEventListener('pointerdown',e=>{e.preventDefault();end()});setTimeout(end,ms||7500)}
@@ -8199,7 +8205,7 @@ function tkFx(done){const d=fxBase('tkfx','radial-gradient(circle at 50% 42%,#ff
  d.innerHTML='<style>@keyframes tkf{from{opacity:0}to{opacity:1}}@keyframes tkr{to{transform:rotate(360deg)}}@keyframes tkz{0%,100%{transform:scale(1) rotate(-6deg)}50%{transform:scale(1.14) rotate(6deg)}}@keyframes tkc{from{transform:translateY(0) rotate(0)}to{transform:translateY(118vh) rotate(360deg)}}</style><div style="position:absolute;left:0;top:0;right:0;bottom:0;animation:tkr 14s linear infinite;transform-origin:50% 42%">'+rays+'</div>'+c
   +'<div style="position:relative;font-size:clamp(100px,38vw,230px);animation:tkz .8s infinite;filter:drop-shadow(0 8px 16px rgba(0,0,0,.5))">🎟</div>'
   +'<div style="position:relative;font-size:clamp(34px,12vw,80px);font-weight:900;letter-spacing:3px;text-shadow:0 4px 0 #7a1fff,0 0 30px #fff">SHOP-TOKEN</div>'
-  +'<div style="position:relative;font-size:clamp(22px,7vw,44px);font-weight:800;margin-top:10px;text-shadow:0 2px 8px #000">Der ganze Shop ist 2 Tage GRATIS!</div><div style="position:relative;margin-top:22px;font-size:15px;opacity:.75">Tippen zum Weiter</div>';
+  +'<div style="position:relative;font-size:clamp(22px,7vw,44px);font-weight:800;margin-top:10px;text-shadow:0 2px 8px #000">Aktiviere ihn im Shop: 2 Tage alles GRATIS!</div><div style="position:relative;margin-top:22px;font-size:15px;opacity:.75">Tippen zum Weiter</div>';
  d.style.animation='tkf .3s';document.body.appendChild(d);try{navigator.vibrate&&navigator.vibrate([150,60,150,60,350])}catch(e){}fxClose(d,done)}
 function egFx(done){const d=fxBase('egfx','radial-gradient(circle at 50% 44%,#3a1a7a,#120a34 55%,#04020e)');
  let st='';for(let i=0;i<60;i++)st+='<i style="position:absolute;left:'+(Math.random()*100).toFixed(1)+'vw;top:'+(Math.random()*100).toFixed(1)+'vh;width:'+(1+Math.random()*3).toFixed(1)+'px;height:'+(1+Math.random()*3).toFixed(1)+'px;border-radius:50%;background:#fff;animation:egt '+(1+Math.random()*2).toFixed(2)+'s ease-in-out '+(Math.random()*2).toFixed(2)+'s infinite alternate"></i>';
@@ -8211,7 +8217,14 @@ function egFx(done){const d=fxBase('egfx','radial-gradient(circle at 50% 44%,#3a
   +'<div style="position:relative;font-size:clamp(18px,5vw,30px);font-weight:700;opacity:.9;margin-top:8px">Die seltenste Eiart! 🌌</div><div style="position:relative;margin-top:22px;font-size:15px;opacity:.7">Tippen zum Weiter</div>';
  d.style.animation='egf .4s';document.body.appendChild(d);try{sfx('jackpot')}catch(e){}try{navigator.vibrate&&navigator.vibrate([120,60,120,60,300])}catch(e){}fxClose(d,done)}
 /* Shop-Hinweis */
-{const _s=shopUI;shopUI=function(){const r=_s.apply(this,arguments);try{if(shopFreeOn()){const nb=document.querySelector('#box .navbar');if(nb&&!document.getElementById('shfree')){const h=Math.ceil(shopFreeLeft()/3600000);nb.insertAdjacentHTML('afterend','<div id="shfree" style="margin:8px 12px;padding:10px 14px;border-radius:14px;background:linear-gradient(90deg,#ff2bd6,#7a1fff);font-weight:800;text-align:center">🎟 Gratis-Shop aktiv · noch '+(h>=24?Math.floor(h/24)+' Tag(e) '+(h%24)+' Std.':h+' Std.')+'</div>')}}}catch(e){}return r}}
+function freeDeco(root){try{if(!root)return;root.querySelectorAll('small,.tx small').forEach(e=>{const t=e.textContent;if(/[\d.]+\s*🪙/.test(t)&&!/Du hast/.test(t))e.textContent='KOSTENLOS 🎟';else if(/Preis [\d.]+/.test(t))e.textContent=t.replace(/Preis [\d.]+(\s*🪙)?/,'Preis: kostenlos 🎟')});
+ root.querySelectorAll('button').forEach(b=>{if(/^Noch [\d.]+/.test(b.textContent)){b.textContent='Kaufen';b.style.opacity=''}})}catch(e){}}
+{const _s=shopUI;shopUI=function(){const r=_s.apply(this,arguments);try{const nb=document.querySelector('#box .navbar');
+  if(nb&&shopFreeOn()&&!document.getElementById('shfree')){const h=Math.ceil(shopFreeLeft()/3600000);nb.insertAdjacentHTML('afterend','<div id="shfree" style="margin:8px 12px;padding:10px 14px;border-radius:14px;background:linear-gradient(90deg,#ff2bd6,#7a1fff);font-weight:800;text-align:center">🎟 Gratis-Shop aktiv · noch '+(h>=24?Math.floor(h/24)+' Tag(e) '+(h%24)+' Std.':h+' Std.')+'</div>')}
+  const tl=tkList();if(nb&&tl.length&&!document.getElementById('shtk')){const dl=Math.ceil((tl[0]-Date.now())/86400e3);nb.insertAdjacentHTML('afterend','<div id="shtk" style="margin:8px 12px;padding:10px 14px;border-radius:14px;background:#2a1a4a;border:2px solid #ff2bd6;text-align:center"><b>🎟 Du hast '+tl.length+' Shop-Token</b><div style="font-size:12px;opacity:.8;margin:3px 0 8px">Aktivieren: 2 Tage ist alles kostenlos. Das älteste verfällt in '+dl+' Tag(en).</div><button class="pill" id="shtka" style="background:#ff2bd6;color:#fff;font-weight:800;padding:9px 20px">Token aktivieren</button></div>');
+   document.getElementById('shtka').onclick=()=>{if(tkActivate()){try{sfx('good')}catch(e){}try{toast('🎟 Token aktiviert: 2 Tage alles kostenlos!')}catch(e){}shopUI()}}}
+  if(shopFreeOn())freeDeco(document.getElementById('box'))}catch(e){}return r}}
+{const _pm=petMenu;petMenu=function(){const r=_pm.apply(this,arguments);try{if(shopFreeOn())freeDeco(document.getElementById('box'))}catch(e){}return r}}
 /* ===== Block 199: Glücksrad Mehrfach-Drehen (bis 1000 Drehungen gleichzeitig) ===== */
 const WHMAX=1000;
 function whMultiMax(){const c=cxCoins();return c===Infinity?WHMAX:Math.max(0,Math.min(WHMAX,Math.floor(c/WHP.price)))}
@@ -8296,6 +8309,152 @@ async function phDiag(){const out=[];const log=t=>{out.push(t);PHD=out.join('\n'
  log('Mikrofon: '+(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia?'Browser kann es':'Browser erlaubt kein Mikrofon ❌'));
  log('Dein Telefon-Name: '+(phMe()||'(keiner)')+' · '+(PH.on?'online ✅':'offline ❌')+(PH.err?' · '+PH.err:''))}
 {const _r=phRender;phRender=function(){const r=_r.apply(this,arguments);try{const p=document.getElementById('php');if(p&&p.style.display!=='none'){const b=p.querySelector('#phb');if(b&&!b.querySelector('#phdiag')){b.insertAdjacentHTML('beforeend','<div style="margin-top:12px;border-top:1px solid #ffffff22;padding-top:10px"><button class="pill" id="phdiag" style="padding:9px 16px;font-size:14px">🔧 Verbindungstest</button><pre id="phdo" style="white-space:pre-wrap;font-size:12px;opacity:.9;margin:8px 0 0;font-family:inherit">'+vcEsc(PHD)+'</pre></div>');b.querySelector('#phdiag').onclick=()=>{phDiag()}}}}catch(e){}return r}}
+/* ===== Block 200: Insel – tiefe Seen (100-Tage-Modus), tiefer graben, Krokodile ===== */
+const LK={ang:[.9,3.0,5.1],dist:[.52,.5,.55],r:[11,13,10],dep:1.4};
+function lkList(){return IS.lakes||[]}
+function lkDepth(x,z){const L=lkList();for(let i=0;i<L.length;i++){const d=Math.hypot(x-L[i].x,z-L[i].z);if(d<L[i].r){return Math.min(1,(L[i].r-d)/(L[i].r*.45))*LK.dep}}return 0}
+{const _w=isWater;isWater=function(x,z){if(_w(x,z))return true;const L=IS.lakes;if(L&&L.length)for(let i=0;i<L.length;i++)if(Math.hypot(x-L[i].x,z-L[i].z)<L[i].r)return true;return false}}
+{const _s=isStreams;isStreams=function(){_s.apply(this,arguments);IS.lakes=[];try{if(IS.cfg&&IS.cfg.days>=100){for(let i=0;i<3;i++)IS.lakes.push({x:Math.cos(LK.ang[i])*ISR*LK.dist[i],z:Math.sin(LK.ang[i])*ISR*LK.dist[i],r:LK.r[i]})}}catch(e){}}}
+function lkMk(){const L=lkList();L.forEach(l=>{if(l.g){try{ISG.remove(l.g)}catch(e){}}const g=new THREE.Group();g.position.set(l.x,0,l.z);
+ const cyl=(r,y,col,emi)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.05,28),M(col,emi));m.position.y=y;g.add(m);return m};
+ cyl(l.r,.2,0x2f86c8,0x0a3050);cyl(l.r*.72,.215,0x1f6aa8,0x082a48);cyl(l.r*.45,.23,0x0f4a88,0x041a38);cyl(l.r*.2,.245,0x072a58,0x020c20);
+ ISG.add(g);l.g=g})}
+{const _s=isStart;isStart=function(){const r=_s.apply(this,arguments);try{lkMk();crSpawn()}catch(e){console.error(e)}return r}}
+/* Schwimmen: langsamer, Kamera sinkt ein */
+{const _m=isMove;isMove=function(dx,dz){try{if(IS.on&&lkDepth(pos.x-ISK,pos.z)>0){dx*=.62;dz*=.62;if(!IS.inLk){IS.inLk=true;isMsg('🏊 Du schwimmst im tiefen See – Vorsicht vor Krokodilen!')}}else IS.inLk=false}catch(e){}return _m.call(this,dx,dz)}}
+{const _w=isSwingTick;isSwingTick=function(dt){const r=_w.apply(this,arguments);try{if(IS.on){const px=pos.x-ISK,pz=pos.z,h=isHoleAt(px,pz);const want=-(Math.min(.62,lkDepth(px,pz)*.45))-(h&&h.cov?0:h?(((h.depth||1)-1)*.4):0);IS.dip=(IS.dip||0)+(want-(IS.dip||0))*Math.min(1,dt*6);IS.sy=(IS.sy||0)+IS.dip}}catch(e){}return r}}
+{const _l=isLeave;isLeave=function(){try{IS.dip=0;IS.inLk=false}catch(e){}return _l.apply(this,arguments)}}
+/* Tiefer graben: im offenen Loch mit der Spitzhacke */
+function holeDeepen(){const px=pos.x-ISK,pz=pos.z,here=isHoleAt(px,pz);if(!here||here.cov)return false;if((here.depth||1)>=6){isMsg('Maximal tief (6)');return true}
+ here.depth=(here.depth||1)+1;try{if(!here.g.userData.dk)here.g.userData.dk=box(1.7,.02,1.7,0,.2,0,M(0x050302),here.g);here.g.userData.dk.material.color.setHex(0x050302)}catch(e){}
+ isMsg('⛏ Loch jetzt '+here.depth+' tief'+(here.depth>=6?' (maximal)':' – Spitzhacke nochmal = noch tiefer'));try{sfx('thud')}catch(e){}return true}
+{const _h=isHunters;isHunters=function(dt){try{IS.hunters.forEach(h=>{const o=isHoleAt(h.x,h.z);if(o&&!o.cov&&(o.depth||1)>1&&h._hd!==o){h._hd=o;h.st=Math.max(h.st||0,3+(o.depth-1)*1.5)}else if(!o)h._hd=null})}catch(e){}return _h.apply(this,arguments)}}
+/* Krokodile */
+function crMk(){const g=new THREE.Group();const c=0x3d6b2a;box(.7,.22,2.0,0,.12,0,M(c),g);box(.5,.16,.9,0,.12,1.35,M(0x4a7a34),g);box(.12,.1,.08,-.2,.26,1.7,M(0xffd60a,0xaa8800),g);box(.12,.1,.08,.2,.26,1.7,M(0xffd60a,0xaa8800),g);box(.4,.12,1.2,0,.1,-1.5,M(0x356024),g);box(.14,.1,.4,-.45,.1,.6,M(c),g);box(.14,.1,.4,.45,.1,.6,M(c),g);box(.14,.1,.4,-.45,.1,-.6,M(c),g);box(.14,.1,.4,.45,.1,-.6,M(c),g);for(let i=0;i<5;i++)box(.08,.1,.1,0,.28,.5-i*.45,M(0x2a4a1c),g);ISG.add(g);return g}
+function crSpawn(){IS.croc=[];lkList().forEach(l=>{for(let i=0;i<2;i++){const a=Math.random()*6.283,d=Math.random()*l.r*.6;const c={g:crMk(),l,x:l.x+Math.cos(a)*d,z:l.z+Math.sin(a)*d,hp:8,alive:true,ang:Math.random()*6.283,bt:0,rt:0,wt:0};c.g.position.set(c.x,.2,c.z);IS.croc.push(c)}})}
+function crHit(c,d){if(!c.alive)return;c.hp-=d;c.flash=.2;if(c.hp<=0){c.alive=false;c.rt=120;try{c.g.visible=false}catch(e){}const n=2+(Math.random()<.5?1:0);IS.inv.meat=isInv('meat')+n;isMsg('🐊 Krokodil erledigt! +'+n+' 🍖 Fleisch');try{sfx('tap')}catch(e){}}else{c.stun=.3;try{sfx('thud')}catch(e){}}}
+function crTick(dt){const C=IS.croc;if(!C||!C.length)return;const px=pos.x-ISK,pz=pos.z;
+ C.forEach(c=>{if(!c.alive){c.rt-=dt;if(c.rt<=0){c.alive=true;c.hp=8;try{c.g.visible=true}catch(e){}}return}
+  const l=c.l;let dx=px-c.x,dz=pz-c.z,d=Math.hypot(dx,dz)||1;const pl=Math.hypot(px-l.x,pz-l.z);
+  const near=pl<l.r+3.2&&!IS.up&&!IS.jet&&!(IS.hole&&IS.hole.cov);
+  let tx,tz,sp;if(near&&d<26){tx=px;tz=pz;sp=pl<l.r?3.1:2.5}else{c.wt-=dt;if(c.wt<=0||!c.tx){c.wt=2+Math.random()*3;const a=Math.random()*6.283,r=Math.random()*(l.r-2);c.tx=l.x+Math.cos(a)*r;c.tz=l.z+Math.sin(a)*r}tx=c.tx;tz=c.tz;sp=1.1}
+  if(c.stun>0){c.stun-=dt;sp=0}
+  let mx=tx-c.x,mz=tz-c.z;const L=Math.hypot(mx,mz)||1;if(L>.4&&sp>0){const nx=c.x+mx/L*sp*dt,nz=c.z+mz/L*sp*dt;if(Math.hypot(nx-l.x,nz-l.z)<l.r+2.6){c.x=nx;c.z=nz}c.ang=Math.atan2(mx,mz)}
+  c.bt-=dt;if(d<2.0&&near&&c.bt<=0&&!IS.dead){c.bt=1.5;IS.hp-=14;try{sfx('thud');shake(.3)}catch(e){}isMsg('🐊 Biss! −14 ❤')}
+  try{c.g.position.set(c.x,.2+Math.sin(IS.time*2+c.x)*.02,c.z);c.g.rotation.y=c.ang;c.g.visible=true}catch(e){}})}
+{const _t=isTick;isTick=function(dt,now){const r=_t.apply(this,arguments);try{if(IS.on&&!ovOn&&!IS.over)crTick(Math.min(dt,.05))}catch(e){console.error(e)}return r}}
+{const _a=isAction;isAction=function(){try{if(IS.on&&!IS.over&&!ovOn&&!IS.dead&&!IS.build&&IS.wp==='pick'&&IS.tools.pick&&!IS.jet&&performance.now()>=IS.cd&&holeDeepen()){IS.cd=performance.now()+420;try{isAxeFx(null)}catch(e){}return 'deep'}if(IS.on&&!IS.over&&!ovOn&&!IS.dead&&!IS.build&&IS.croc&&IS.croc.length&&!IS.jet){const now=performance.now(),w=IS.wp;if(now>=IS.cd&&w!=='gun'&&w!=='bow'&&w!=='shov'){const c=IS.croc.filter(q=>q.alive&&isCone(q.x,q.z,2.8,.15)).sort((a,b)=>Math.hypot(a.x-(pos.x-ISK),a.z-pos.z)-Math.hypot(b.x-(pos.x-ISK),b.z-pos.z))[0];
+   if(c){IS.cd=now+380;crHit(c,IS.tools.axe?(isAxeL()>=2?2:1.2):1);try{isAxeFx(null)}catch(e){}return 'croc'}}}}catch(e){console.error(e)}return _a.apply(this,arguments)}}
+/* ===== Block 201: Freunde – Status (online/abwesend/offline), was Freunde spielen, Gruppe (nur per Einladung oder Anfrage), gemeinsam starten ===== */
+PH.pres={};const GP={g:null,inv:{},ask:{}};
+const phLc=s=>String(s||'').toLowerCase();
+function phMode(){if(phOff())return 'off';try{return localStorage.getItem('dfPhMode')==='away'?'away':'on'}catch(e){return 'on'}}
+function phSetMode(m){try{localStorage.setItem('dfPhMode',m==='away'?'away':'on');localStorage.setItem('dfPhOff',m==='off'?'1':'0')}catch(e){}
+ if(m==='off'){try{if(PH.s)phHangup()}catch(e){}phDestroy()}else phInit(true);phRender(1)}
+function phAct(){let t='';try{if(typeof IO!=='undefined'&&IO.on)t='🌐 Insel Online';else if(IS.on)t='🏝 Insel · '+(IS.cfg&&IS.cfg.days||'')+' Tage';else if(MP.on)t='👥 Multiplayer';else if(ovOn)t='📱 Im Menü';else{const l=document.getElementById('loc');t='🎮 '+((l&&l.textContent)||'Spielt gerade')}}catch(e){t='🎮 Spielt'}
+ if(PH.s)t+=' · 📞 im Anruf';return t}
+/* kleine Karte oben mit Knöpfen */
+function gCard(id,html,btns,ms){let e=document.getElementById('gc_'+id);if(e)e.remove();e=document.createElement('div');e.id='gc_'+id;
+ e.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 8px);width:min(94vw,420px);z-index:100004;padding:12px 14px;border-radius:22px;background:rgba(40,42,52,.94);color:#fff;font-family:-apple-system,system-ui,sans-serif;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:0 8px 30px rgba(0,0,0,.55);text-align:center';
+ e.innerHTML='<div style="font-size:15px;margin-bottom:8px">'+html+'</div><div style="display:flex;gap:8px;justify-content:center">'+btns.map((b,i)=>'<button data-gb="'+i+'" style="padding:9px 18px;border:0;border-radius:14px;background:'+(b[2]||'#3a3d49')+';color:#fff;font-size:15px;font-weight:600">'+b[0]+'</button>').join('')+'</div>';
+ document.body.appendChild(e);const end=()=>{try{e.remove()}catch(x){}};e.querySelectorAll('[data-gb]').forEach(b=>b.onclick=()=>{end();try{btns[+b.dataset.gb][1]()}catch(x){console.error(x)}});if(ms)setTimeout(end,ms);return end}
+/* Nachricht an einen Freund (eigene kurze Verbindung) */
+function gSend(n,m){if(!PH.on||!PH.peer)return false;try{const c=PH.peer.connect(phId(n),{reliable:true});c._n=n;c._g=1;c.on('open',()=>{phSend(c,m);setTimeout(()=>{try{c.close()}catch(e){}},1500)});c.on('data',d=>phData(c,d));setTimeout(()=>{try{c.close()}catch(e){}},6000);return true}catch(e){return false}}
+const gMem=()=>GP.g?GP.g.mem:[];const gHost=()=>GP.g&&phLc(GP.g.host)===phLc(phMe());
+function gBroadcast(){if(!GP.g)return;gMem().forEach(n=>{if(phLc(n)!==phLc(phMe()))gSend(n,{t:'gmem',gid:GP.g.id,host:GP.g.host,mem:GP.g.mem,from:phMe()})})}
+function gCreate(){if(GP.g)return;if(!phMe()){toast('Erst einen Namen eintragen.','err');return}GP.g={id:phMe()+'-'+Date.now().toString(36),host:phMe(),mem:[phMe()]};GP.inv={};try{toast('👥 Gruppe erstellt – lade Freunde ein')}catch(e){}phRender(1)}
+function gInvite(n){if(!GP.g||!gHost())return;if(gMem().length>=8){toast('Die Gruppe ist voll (max. 8).','err');return}GP.inv[phLc(n)]=Date.now();gSend(n,{t:'ginv',from:phMe(),gid:GP.g.id,mem:GP.g.mem});toast('📩 Einladung an '+n+' geschickt')}
+function gLeave(notify){const g=GP.g;if(!g)return;GP.g=null;const me=phMe();const rest=g.mem.filter(x=>phLc(x)!==phLc(me));
+ if(notify){if(phLc(g.host)===phLc(me)){const nh=rest[0];rest.forEach(n=>gSend(n,{t:'gmem',gid:g.id,host:nh||'',mem:rest,from:me}))}else gSend(g.host,{t:'gleave',gid:g.id,from:me})}
+ phRender(1)}
+function gAsk(n){const p=PH.pres[phLc(n)];if(GP.g){toast('Du bist schon in einer Gruppe.','err');return}if(!p||!p.g||!p.g.host){toast('Dieser Freund ist in keiner Gruppe.','err');return}
+ GP.ask[phLc(p.g.host)]=Date.now();gSend(p.g.host,{t:'greq',from:phMe(),gid:p.g.id});toast('🙋 Beitrittsanfrage an '+p.g.host+' geschickt')}
+function gJoinRoom(k,code){try{const nm=phMe()||'Spieler';closeOv();if(k==='io')ioJoin(nm,code);else mpJoin(nm,code)}catch(e){console.error(e)}}
+async function gStart(k){if(!GP.g||!gHost())return;const me=phMe();if(gMem().length<2){toast('Lade erst Freunde in die Gruppe ein.','err');return}
+ phPanel(false);try{if(k==='io')ioCreate(me);else mpCreate(me)}catch(e){toast('Start fehlgeschlagen','err');return}
+ let code='';for(let i=0;i<80&&!code;i++){await new Promise(r=>setTimeout(r,250));code=k==='io'?(IO.on&&IO.host&&IO.code):(MP.isHost&&MP.code)}
+ if(!code){toast('Raum konnte nicht erstellt werden.','err');return}
+ gMem().forEach(n=>{if(phLc(n)!==phLc(me))gSend(n,{t:'gstart',gid:GP.g.id,k,code,from:me})});toast('🚀 Gruppe eingeladen – Raum '+code)}
+/* Protokoll */
+{const _d=phData;phData=function(c,d){try{if(d&&typeof d.t==='string'){switch(d.t){
+ case 'ping':{if(phMode()==='off')return;const away=phMode()==='away';phSend(c,{t:'pong',dnd:phDnd()?1:0,st:away?'away':'on',act:away?'':phAct(),g:GP.g?{id:GP.g.id,host:GP.g.host,n:GP.g.mem.length}:null});return}
+ case 'pong':{if(c._n){PH.pres[phLc(c._n)]={st:d.st||'on',act:String(d.act||'').slice(0,60),g:d.g&&typeof d.g==='object'?{id:String(d.g.id||''),host:cxClean(d.g.host||''),n:+d.g.n||0}:null,t:Date.now()}}break}
+ case 'ginv':{const from=cxClean(d.from);if(from.length<2||phLc(from)===phLc(phMe())||phDnd()||GP.g)return;const gid=String(d.gid||'').slice(0,60);
+  gCard('inv','👥 <b>'+vcEsc(from)+'</b> lädt dich in eine Gruppe ein',[['Beitreten',()=>{if(GP.g)return;GP.g={id:gid,host:from,mem:(Array.isArray(d.mem)?d.mem:[from]).map(cxClean).filter(x=>x.length>1).slice(0,8)};if(!GP.g.mem.some(x=>phLc(x)===phLc(phMe())))GP.g.mem.push(phMe());gSend(from,{t:'gjoin',gid,from:phMe()});phRender(1)},'#34c759'],['Ablehnen',()=>{gSend(from,{t:'gno',gid,from:phMe()})}]],30000);try{sfx('good')}catch(e){}return}
+ case 'gjoin':{if(!GP.g||!gHost()||d.gid!==GP.g.id)return;const from=cxClean(d.from);const ok=GP.inv[phLc(from)]&&Date.now()-GP.inv[phLc(from)]<5*60e3;if(!ok||GP.g.mem.length>=8)return;delete GP.inv[phLc(from)];
+  if(!GP.g.mem.some(x=>phLc(x)===phLc(from)))GP.g.mem.push(from);gBroadcast();try{toast('👥 '+from+' ist der Gruppe beigetreten')}catch(e){}phRender(1);return}
+ case 'gno':{try{toast(cxClean(d.from)+' hat die Einladung abgelehnt.','err')}catch(e){}return}
+ case 'greq':{if(!GP.g||!gHost()||phDnd())return;const from=cxClean(d.from);if(from.length<2||gMem().some(x=>phLc(x)===phLc(from)))return;
+  gCard('req','🙋 <b>'+vcEsc(from)+'</b> möchte deiner Gruppe beitreten',[['Annehmen',()=>{if(!GP.g||GP.g.mem.length>=8)return;GP.inv[phLc(from)]=Date.now();gSend(from,{t:'gok',gid:GP.g.id,host:phMe(),mem:GP.g.mem})},'#34c759'],['Ablehnen',()=>{gSend(from,{t:'gdeny',from:phMe()})}]],30000);try{sfx('good')}catch(e){}return}
+ case 'gdeny':{try{toast(cxClean(d.from)+' hat deine Anfrage abgelehnt.','err')}catch(e){}return}
+ case 'gok':{const host=cxClean(d.host);if(GP.g||!GP.ask[phLc(host)]||Date.now()-GP.ask[phLc(host)]>10*60e3)return;delete GP.ask[phLc(host)];
+  GP.g={id:String(d.gid||''),host,mem:(Array.isArray(d.mem)?d.mem:[host]).map(cxClean).filter(x=>x.length>1).slice(0,8)};if(!GP.g.mem.some(x=>phLc(x)===phLc(phMe())))GP.g.mem.push(phMe());gSend(host,{t:'gjoin',gid:GP.g.id,from:phMe()});try{toast('👥 Du bist in der Gruppe von '+host)}catch(e){}phRender(1);return}
+ case 'gmem':{if(!GP.g||d.gid!==GP.g.id||phLc(cxClean(d.from))!==phLc(GP.g.host)&&!GP.g.mem.some(x=>phLc(x)===phLc(cxClean(d.from))))return;
+  const mem=(Array.isArray(d.mem)?d.mem:[]).map(cxClean).filter(x=>x.length>1).slice(0,8);if(!mem.some(x=>phLc(x)===phLc(phMe()))){GP.g=null;try{toast('Du bist nicht mehr in der Gruppe.')}catch(e){}}else{GP.g.mem=mem;GP.g.host=cxClean(d.host)||mem[0]}phRender(1);return}
+ case 'gleave':{if(!GP.g||!gHost()||d.gid!==GP.g.id)return;const from=cxClean(d.from);GP.g.mem=GP.g.mem.filter(x=>phLc(x)!==phLc(from));gBroadcast();try{toast(from+' hat die Gruppe verlassen.')}catch(e){}phRender(1);return}
+ case 'gstart':{if(!GP.g||d.gid!==GP.g.id||phLc(cxClean(d.from))!==phLc(GP.g.host))return;const k=d.k==='io'?'io':'mp',code=String(d.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);if(code.length<6)return;
+  gCard('st','🚀 <b>'+vcEsc(GP.g.host)+'</b> startet '+(k==='io'?'Insel Online':'ein Multiplayer-Spiel')+' – gemeinsam losspielen?',[['Mitspielen',()=>gJoinRoom(k,code),'#34c759'],['Nein',()=>{}]],40000);try{sfx('good')}catch(e){}return}
+ }}}catch(e){console.error('grp',e)}return _d.apply(this,arguments)}}
+/* Oberfläche im Telefon-Fenster */
+const gStTxt=n=>{const p=PH.pres[phLc(n)];if(!p||Date.now()-p.t>30000)return '<span style="opacity:.6">⚫ offline / unbekannt</span>';if(p.st==='away')return '<span style="color:#ffd60a">🌙 abwesend</span>';return '<span style="color:#30d158">● online</span> · '+vcEsc(p.act||'')};
+function gDecorate(){const p=document.getElementById('php');if(!p||p.style.display==='none')return;const b=p.querySelector('#phb');if(!b||!phMe())return;
+ b.querySelectorAll('[data-call]').forEach(btn=>{const n=btn.getAttribute('data-call'),row=btn.parentNode,txt=row.children[1]&&row.children[1].children[1];if(txt)txt.innerHTML=gStTxt(n)+(PH.pres[phLc(n)]&&PH.pres[phLc(n)].g?' · 👥 in Gruppe':'');
+  if(row.querySelector('[data-gi]'))return;const pr=PH.pres[phLc(n)];
+  if(GP.g&&gHost()&&!gMem().some(x=>phLc(x)===phLc(n))){const i=document.createElement('button');i.setAttribute('data-gi',n);i.textContent='📩';i.title='In Gruppe einladen';i.style.cssText='width:38px;height:38px;border-radius:50%;border:0;background:#3a3d49;font-size:18px;padding:0';i.onclick=()=>gInvite(n);row.insertBefore(i,btn)}
+  else if(!GP.g&&pr&&pr.g){const i=document.createElement('button');i.setAttribute('data-gi',n);i.textContent='🙋';i.title='Beitrittsanfrage';i.style.cssText='width:38px;height:38px;border-radius:50%;border:0;background:#3a3d49;font-size:18px;padding:0';i.onclick=()=>gAsk(n);row.insertBefore(i,btn)}});
+ if(!b.querySelector('#grpsec')){const m=phMode(),pill=(id,t,on,col)=>'<button id="'+id+'" style="flex:1;padding:9px 4px;border:0;border-radius:12px;background:'+(on?col:'#3a3d49')+';color:'+(on&&col==='#ffd60a'?'#000':'#fff')+';font-size:14px;font-weight:600">'+t+'</button>';
+  let h='<div id="grpsec" style="margin-top:12px;border-top:1px solid #333;padding-top:10px"><div style="font-size:13px;opacity:.7;margin-bottom:6px">Mein Status</div><div style="display:flex;gap:6px">'+pill('gmon','🟢 Online',m==='on','#34c759')+pill('gmaw','🌙 Abwesend',m==='away','#ffd60a')+pill('gmoff','⚫ Offline',m==='off','#636366')+'</div><div style="font-size:12px;opacity:.55;margin:5px 0 10px">'+(m==='away'?'Freunde sehen nur „abwesend“, nicht was du spielst.':m==='off'?'Niemand kann dich sehen oder anrufen.':'Freunde sehen, was du gerade spielst.')+'</div>';
+  h+='<div style="font-size:13px;opacity:.7;margin-bottom:4px">👥 Gruppe</div>';
+  if(!GP.g)h+='<div style="font-size:12px;opacity:.55;margin-bottom:6px">Beitritt nur per Einladung – oder du schickst bei einem Freund (🙋) eine Anfrage.</div><button id="gnew" style="width:100%;padding:11px;border:0;border-radius:12px;background:#0a84ff;color:#fff;font-size:15px;font-weight:600">Gruppe erstellen</button>';
+  else{h+='<div style="background:#2a2d38;border-radius:14px;padding:8px 10px">'+gMem().map(n=>'<div style="display:flex;align-items:center;gap:8px;padding:4px 0">'+phAv(n,30,0)+'<span style="flex:1">'+vcEsc(n)+(phLc(n)===phLc(phMe())?' (du)':'')+'</span>'+(phLc(n)===phLc(GP.g.host)?'<span title="Host">👑</span>':'')+'</div>').join('')+'</div>';
+   if(gHost())h+='<div style="font-size:12px;opacity:.55;margin:6px 0">Tippe bei einem Freund oben auf 📩, um ihn einzuladen.</div><div style="display:flex;gap:6px"><button id="gsmp" style="flex:1;padding:10px;border:0;border-radius:12px;background:#34c759;color:#fff;font-size:14px;font-weight:600">▶ Multiplayer starten</button><button id="gsio" style="flex:1;padding:10px;border:0;border-radius:12px;background:#34c759;color:#fff;font-size:14px;font-weight:600">▶ Insel Online</button></div><div style="font-size:12px;opacity:.55;margin:4px 0">Alle in der Gruppe bekommen die Einladung automatisch – kein Code nötig.</div>';
+   h+='<button id="glv" style="width:100%;margin-top:6px;padding:9px;border:0;border-radius:12px;background:#3a3d49;color:#fff;font-size:14px">Gruppe verlassen</button>'}
+  h+='</div>';b.insertAdjacentHTML('beforeend',h);const q=i=>b.querySelector('#'+i);
+  q('gmon').onclick=()=>phSetMode('on');q('gmaw').onclick=()=>phSetMode('away');q('gmoff').onclick=()=>phSetMode('off');
+  if(q('gnew'))q('gnew').onclick=gCreate;if(q('glv'))q('glv').onclick=()=>gLeave(true);if(q('gsmp'))q('gsmp').onclick=()=>gStart('mp');if(q('gsio'))q('gsio').onclick=()=>gStart('io')}}
+{const _r=phRender;phRender=function(){const r=_r.apply(this,arguments);try{gDecorate()}catch(e){console.error(e)}return r}}
+setInterval(()=>{try{if(PH.open&&PH.on){phFr().slice(0,20).forEach(phPing);}}catch(e){}},8000);
+{const _m=menuStart;menuStart=function(){const r=_m.apply(this,arguments);try{const o=document.querySelector('#phopen .tx');if(o)o.innerHTML='<b>Freunde &amp; Telefon</b><small>Freunde, Gruppe, Anrufe – gemeinsam spielen ohne Code</small>'}catch(e){}return r}}
+/* ===== Block 202: Werbung ansehen → Münzen (Videos kommen später in ADVIDS) ===== */
+const ADVIDS=['ads/werbung1.mp4','ads/werbung2.mp4'];            /* weitere Videos hier eintragen, z. B. 'ads/werbung2.mp4' */
+const ADAPI={};const ADWAIT=60,ADSKIP=999,ADREWARD=1000,ADCOOL=30000,ADPLACE=10;
+function adLeft(){try{return Math.max(0,ADCOOL-(Date.now()-(+localStorage.getItem('dfAdT')||0)))}catch(e){return 0}}
+try{ACCK.push('dfAdN')}catch(e){}
+function adCount(){try{return +localStorage.getItem('dfAdN')||0}catch(e){return 0}}
+
+/* Fahrstuhlmusik (selbst erzeugt, ruhige Akkorde) */
+function adMusic(){let stop=false,ctx=null,timer=0,i=0;try{ctx=vcCtx();if(ctx.state==='suspended')ctx.resume()}catch(e){return()=>{}}
+ const CH=[[261.6,329.6,392,493.9],[220,261.6,329.6,392],[293.7,349.2,440,523.3],[196,246.9,293.7,349.2]],BS=[130.8,110,146.8,98];
+ const out=ctx.createGain();out.gain.value=.5;let lp=null;try{lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;out.connect(lp);lp.connect(ctx.destination)}catch(e){out.connect(ctx.destination)}
+ const note=(f,t,len,g,type)=>{const o=ctx.createOscillator(),a=ctx.createGain();o.type=type||'sine';o.frequency.value=f;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+.08);a.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(a);a.connect(out);o.start(t);o.stop(t+len+.05)};
+ const bar=()=>{if(stop)return;const t=ctx.currentTime+.05,c=CH[i%4];c.forEach((f,k)=>{note(f,t+k*.02,2.6,.07,'triangle')});note(BS[i%4],t,2.2,.12,'sine');[0,1,2,3,2,1].forEach((k,n)=>note(c[k]*2,t+n*.4,.55,.04,'sine'));i++;timer=setTimeout(bar,2400)};
+ bar();return()=>{stop=true;clearTimeout(timer);try{out.gain.setTargetAtTime(0,ctx.currentTime,.15)}catch(e){}setTimeout(()=>{try{out.disconnect()}catch(e){}},600)}}
+function adWatch(done){if(adLeft()>0){toast('Nächste Werbung in '+Math.ceil(adLeft()/1000)+' s','err');return}
+ try{const c=vcCtx();if(c.state==='suspended')c.resume()}catch(e){}
+ let d=document.getElementById('adfx');if(d)d.remove();d=document.createElement('div');d.id='adfx';d.style.cssText='position:fixed;inset:0;z-index:100010;background:#000;color:#fff;font-family:-apple-system,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px;box-sizing:border-box';
+ const vid=ADVIDS.length?ADVIDS[Math.floor(Math.random()*ADVIDS.length)]:'';let fin=false,phase='video',t0=Date.now(),stopM=null,timer=0;
+ d.innerHTML='<div id="adbox" style="display:flex;flex-direction:column;align-items:center;justify-content:center">'+(vid?'<video id="advid" src="'+vid+'" playsinline autoplay style="max-width:100%;max-height:68vh;background:#000"></video>':'<div style="font-size:72px">📺</div><div style="font-size:22px;font-weight:700;margin-top:8px">Werbung (Platzhalter)</div>')+'</div>'
+  +'<div id="adinfo" style="margin-top:12px;font-size:16px"></div><div id="adbar" style="width:min(80vw,320px);height:8px;border-radius:4px;background:#333;margin-top:8px;overflow:hidden"><i id="adfill" style="display:block;height:100%;width:0;background:#af52de"></i></div>'
+  +'<button id="adskip" style="margin-top:16px;padding:11px 20px;border:0;border-radius:14px;background:#af52de;color:#fff;font-size:15px;font-weight:700">⏩ Überspringen · '+ADSKIP+' 🪙</button><div style="font-size:12px;opacity:.6;margin-top:4px">Du bekommst trotzdem +'+ADREWARD+' 🪙</div>'
+  +'<button id="adx" style="margin-top:12px;padding:8px 16px;border:0;border-radius:14px;background:#3a3d49;color:#fff;font-size:13px">Abbrechen (keine Münzen)</button>';
+ document.body.appendChild(d);const $i=id=>d.querySelector('#'+id),info=$i('adinfo'),fill=$i('adfill');
+ const close=()=>{clearInterval(timer);if(stopM){try{stopM()}catch(e){}stopM=null}try{d.remove()}catch(e){}};
+ const reward=()=>{if(fin)return;fin=true;close();try{localStorage.setItem('dfAdT',String(Date.now()));localStorage.setItem('dfAdN',String(adCount()+1))}catch(e){}try{cxAdd(ADREWARD)}catch(e){}try{accSave(true)}catch(e){}try{sfx('good')}catch(e){}toast('📺 Danke! +'+ADREWARD+' 🪙');try{done&&done()}catch(e){}};
+ $i('adx').onclick=()=>{fin=true;close()};
+ const skipFn=()=>{if(fin)return;const c=cxCoins();if(c!==Infinity&&c<ADSKIP){toast('Dafür fehlen dir '+(ADSKIP-c)+' 🪙','err');return}if(c!==Infinity)cxSet(c-ADSKIP);reward()};
+ ADAPI.skip=skipFn;$i('adskip').onclick=skipFn;
+ const toWait=()=>{if(phase==='wait'||fin)return;phase='wait';t0=Date.now();const b=$i('adbox');if(b)b.innerHTML='<div style="font-size:64px">🛗</div><div style="font-size:20px;font-weight:700;margin-top:8px">Bitte warten …</div><div style="opacity:.7;margin-top:4px">🎵 Fahrstuhlmusik</div>';stopM=adMusic()};
+ const v=vid?$i('advid'):null;
+ if(v){v.muted=false;v.volume=1;v.onended=toWait;v.onerror=toWait;const p=v.play&&v.play();if(p&&p.catch)p.catch(()=>{try{v.muted=true;v.play()}catch(e){}info.textContent='Ton ist aus – tippe auf das Video'});v.onclick=()=>{try{v.muted=false;v.play()}catch(e){}}}
+ else setTimeout(toWait,3000);
+ timer=setInterval(()=>{if(fin)return;if(phase==='video'){if(v&&v.duration){const l=Math.max(0,Math.ceil(v.duration-v.currentTime));if(!info.textContent.startsWith('Ton'))info.textContent='Video läuft … noch '+l+' s';fill.style.width=(100*v.currentTime/v.duration)+'%'}else info.textContent='Werbung läuft …';return}
+  const el=(Date.now()-t0)/1000,l=Math.max(0,Math.ceil(ADWAIT-el));info.textContent='Noch '+l+' s · dann +'+ADREWARD+' 🪙';fill.style.width=Math.min(100,100*el/ADWAIT)+'%';if(el>=ADWAIT)reward()},250)}
+function adBtnHTML(){return '<button class="pill" id="shad" style="font-size:13px;padding:6px 14px;margin-left:6px;background:#af52de;color:#fff">📺 Werbung · +'+ADREWARD+' 🪙</button>'}
+{const _s=shopUI;shopUI=function(){const r=_s.apply(this,arguments);try{const a=document.getElementById('shmg');if(a&&!document.getElementById('shad')){const w=document.getElementById('shwh')||a;w.insertAdjacentHTML('afterend',adBtnHTML());document.getElementById('shad').onclick=()=>adWatch(()=>{try{shopUI()}catch(e){}})}}catch(e){}return r}}
+{const _w=wheelUI;wheelUI=function(){const r=_w.apply(this,arguments);try{const m=document.getElementById('whm');if(m&&!document.getElementById('whad')){m.insertAdjacentHTML('beforebegin','<div style="margin:6px 0"><button class="pill" id="whad" style="font-size:14px;padding:8px 16px;background:#af52de;color:#fff">📺 Werbung ansehen · +'+ADREWARD+' 🪙</button></div>');document.getElementById('whad').onclick=()=>adWatch(()=>wheelUI())}}catch(e){}return r}}
+/* ===== Block 203: Zurück zur Lobby ohne Neuladen, wenn ein Anruf oder eine Gruppe läuft (Insel) ===== */
+function softHome(){try{accSave(true)}catch(e){}try{closeOv()}catch(e){}try{menuStart()}catch(e){location.reload()}}
+{const _e=isExit;isExit=function(){if((typeof PH!=='undefined'&&PH.s)||(typeof GP!=='undefined'&&GP.g)){try{isLeave()}catch(e){console.error(e)}softHome();return}return _e.apply(this,arguments)}}
 menuStart();
 requestAnimationFrame(frame);
 </script></body></html>

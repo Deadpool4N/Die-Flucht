@@ -8417,7 +8417,7 @@ setInterval(()=>{try{if(PH.open&&PH.on){phFr().slice(0,20).forEach(phPing);}}cat
 {const _m=menuStart;menuStart=function(){const r=_m.apply(this,arguments);try{const o=document.querySelector('#phopen .tx');if(o)o.innerHTML='<b>Freunde &amp; Telefon</b><small>Freunde, Gruppe, Anrufe – gemeinsam spielen ohne Code</small>'}catch(e){}return r}}
 /* ===== Block 202: Werbung ansehen → Münzen (Videos kommen später in ADVIDS) ===== */
 const ADVIDS=['ads/werbung1.mp4','ads/werbung2.mp4'];            /* weitere Videos hier eintragen, z. B. 'ads/werbung2.mp4' */
-const ADAPI={};const ADWAIT=60,ADSKIP=999,ADREWARD=1000,ADCOOL=0,ADPLACE=10;
+const ADAPI={};const ADNAMES={'ads/werbung1.mp4':'Werbeclip 1 · kurz (ca. 1 s)','ads/werbung2.mp4':'Werbeclip 2 · ca. 26 s'};const ADWAIT=60,ADSKIP=999,ADREWARD=1000,ADCOOL=0,ADPLACE=10;
 function adLeft(){try{return Math.max(0,ADCOOL-(Date.now()-(+localStorage.getItem('dfAdT')||0)))}catch(e){return 0}}
 try{ACCK.push('dfAdN')}catch(e){}
 function adCount(){try{return +localStorage.getItem('dfAdN')||0}catch(e){return 0}}
@@ -8429,10 +8429,10 @@ function adMusic(){let stop=false,ctx=null,timer=0,i=0;try{ctx=vcCtx();if(ctx.st
  const note=(f,t,len,g,type)=>{const o=ctx.createOscillator(),a=ctx.createGain();o.type=type||'sine';o.frequency.value=f;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+.08);a.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(a);a.connect(out);o.start(t);o.stop(t+len+.05)};
  const bar=()=>{if(stop)return;const t=ctx.currentTime+.05,c=CH[i%4];c.forEach((f,k)=>{note(f,t+k*.02,2.6,.07,'triangle')});note(BS[i%4],t,2.2,.12,'sine');[0,1,2,3,2,1].forEach((k,n)=>note(c[k]*2,t+n*.4,.55,.04,'sine'));i++;timer=setTimeout(bar,2400)};
  bar();return()=>{stop=true;clearTimeout(timer);try{out.gain.setTargetAtTime(0,ctx.currentTime,.15)}catch(e){}setTimeout(()=>{try{out.disconnect()}catch(e){}},600)}}
-function adWatch(done){if(adLeft()>0){toast('Nächste Werbung in '+Math.ceil(adLeft()/1000)+' s','err');return}
+function adWatch(done,pick){if(adLeft()>0){toast('Nächste Werbung in '+Math.ceil(adLeft()/1000)+' s','err');return}
  try{const c=vcCtx();if(c.state==='suspended')c.resume()}catch(e){}
  let d=document.getElementById('adfx');if(d)d.remove();d=document.createElement('div');d.id='adfx';d.style.cssText='position:fixed;inset:0;z-index:100010;background:#000;color:#fff;font-family:-apple-system,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px;box-sizing:border-box';
- const vid=ADVIDS.length?ADVIDS[Math.floor(Math.random()*ADVIDS.length)]:'';let fin=false,phase='video',t0=Date.now(),stopM=null,timer=0;
+ const vid=(pick!==undefined&&pick!==null)?pick:(ADVIDS.length?ADVIDS[Math.floor(Math.random()*ADVIDS.length)]:'');let fin=false,phase='video',t0=Date.now(),stopM=null,timer=0;
  d.innerHTML='<div id="adbox" style="display:flex;flex-direction:column;align-items:center;justify-content:center">'+(vid?'<video id="advid" src="'+vid+'" playsinline autoplay style="max-width:100%;max-height:68vh;background:#000"></video>':'<div style="font-size:72px">📺</div><div style="font-size:22px;font-weight:700;margin-top:8px">Werbung (Platzhalter)</div>')+'</div>'
   +'<div id="adinfo" style="margin-top:12px;font-size:16px"></div><div id="adbar" style="width:min(80vw,320px);height:8px;border-radius:4px;background:#333;margin-top:8px;overflow:hidden"><i id="adfill" style="display:block;height:100%;width:0;background:#af52de"></i></div>'
   +'<button id="adskip" style="margin-top:16px;padding:11px 20px;border:0;border-radius:14px;background:#af52de;color:#fff;font-size:15px;font-weight:700">⏩ Überspringen · '+ADSKIP+' 🪙</button><div style="font-size:12px;opacity:.6;margin-top:4px">Du bekommst trotzdem +'+ADREWARD+' 🪙</div>'
@@ -8458,13 +8458,13 @@ function softHome(){try{accSave(true)}catch(e){}try{closeOv()}catch(e){}try{menu
 (function(){try{const st=document.createElement('style');st.textContent='.cxhead{position:static!important;top:auto!important}';document.head.appendChild(st)}catch(e){}})();
 function adTabHTML(){const left=Math.ceil(adLeft()/1000);return '<div style="text-align:center;padding:14px 10px"><div style="font-size:56px">📺</div><div style="font-size:20px;font-weight:800;margin:6px 0">Werbung für Münzen</div>'
  +'<div style="opacity:.8;font-size:14px;line-height:1.4">Schau eine Werbung bis zum Ende (Video + 1 Minute Wartezeit mit Fahrstuhlmusik) und bekomme <b style="color:#ff9f0a">+'+ADREWARD.toLocaleString('de-DE')+' 🪙</b>.<br>Oder überspringe sie für '+ADSKIP+' 🪙 – du bekommst die '+ADREWARD.toLocaleString('de-DE')+' 🪙 trotzdem.</div>'
- +'<div style="margin:14px 0"><button class="pill" id="adgo" style="background:#af52de;color:#fff;font-size:17px;font-weight:800;padding:13px 26px"'+(left>0?' disabled style="opacity:.6"':'')+'>'+(left>0?'Wieder in '+left+' s':'📺 Werbung ansehen')+'</button></div>'
+ +'<div style="margin:14px 0"><div style="font-size:13px;opacity:.7;margin-bottom:6px">Welche Werbung möchtest du ansehen?</div><button class="pill" id="adgo" style="background:#af52de;color:#fff;font-size:16px;font-weight:800;padding:12px 22px;margin:3px">🎲 Zufällige Werbung</button>'+ADVIDS.map(v=>'<div style="margin-top:6px"><button class="pill" data-adv="'+v+'" style="padding:10px 18px;font-size:14px">▶ '+(ADNAMES[v]||v)+'</button></div>').join('')+'<div style="margin-top:6px"><button class="pill" data-adv="" style="padding:10px 18px;font-size:14px">▶ Ohne Video (nur Wartezeit)</button></div></div>'
  +'<div style="opacity:.6;font-size:12px">Bisher angesehen: '+adCount()+'</div></div>'}
 {const _s=shopUI;shopUI=function(tab){const r=_s.apply(this,arguments);try{const seg=document.getElementById('shs');if(!seg)return r;
   const mk=()=>{let b=seg.querySelector('[data-st="ads"]');if(!b){b=document.createElement('button');b.setAttribute('data-st','ads');b.textContent='📺 Werbung';seg.appendChild(b);b.onclick=()=>shopUI('ads')}return b};
   const b=mk();const on=CXTAB.tab==='ads';
   if(on){seg.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
-   const ios=document.querySelector('#box .ios');const g=ios&&ios.querySelector(':scope > .grp');if(g){g.innerHTML=adTabHTML();const go=g.querySelector('#adgo');if(go)go.onclick=()=>adWatch(()=>shopUI('ads'))}
+   const ios=document.querySelector('#box .ios');const g=ios&&ios.querySelector(':scope > .grp');if(g){g.innerHTML=adTabHTML();const go=g.querySelector('#adgo');if(go)go.onclick=()=>adWatch(()=>shopUI('ads'));g.querySelectorAll('[data-adv]').forEach(b=>b.onclick=()=>adWatch(()=>shopUI('ads'),b.getAttribute('data-adv')))}
    const ft=ios&&ios.querySelector(':scope > .foot');if(ft)ft.style.display='none'}}catch(e){console.error('adtab',e)}return r}}
 /* ===== Block 205: Werbung unbegrenzt + 10-Minuten-Werbung „Ultra-Mega-Giga-Klobürste“ (selbst gezeichneter Trickfilm, Stimme + Untertitel) ===== */
 
@@ -8592,6 +8592,151 @@ function kbAd(done){try{const c0=vcCtx();if(c0.state==='suspended')c0.resume()}c
 /* Reiter „Werbung“ ergänzen */
 {const _t=adTabHTML;adTabHTML=function(){return _t.apply(this,arguments).replace('<div style="opacity:.6;font-size:12px">Bisher angesehen','<div style="margin:18px 0 6px;padding:12px;border:3px solid '+KR+';border-radius:16px;background:linear-gradient(135deg,'+KY+'33,'+KR+'33)"><div style="font-size:30px">🧻🪥🐕</div><b style="font-size:18px;color:'+KY+'">ULTRA-MEGA-GIGA-KLOBÜRSTE</b><div style="font-size:13px;opacity:.85;margin:6px 0">Die 10-Minuten-Werbung mit Stimme und Untertiteln. Nicht überspringbar.</div><button class="pill" id="kbgo" style="background:'+KR+';color:#fff;font-weight:800;font-size:16px;padding:12px 22px">▶ Ansehen · +'+KB_REWARD.toLocaleString('de-DE')+' 🪙</button></div><div style="opacity:.6;font-size:12px">Bisher angesehen')}}
 {const _s=shopUI;shopUI=function(){const r=_s.apply(this,arguments);try{const g=document.getElementById('kbgo');if(g)g.onclick=()=>kbAd(()=>shopUI('ads'))}catch(e){}return r}}
+/* ===== Block 206: Minispiele (Autobahn-Gassi, Memory, Reaktionstest) + täglicher Bonus mit Serie ===== */
+try{ACCK.push('dfDaily');ACCK.push('dfMini')}catch(e){}
+const MG={cap:3000};
+const mgDay=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function mgSt(){try{const s=JSON.parse(localStorage.getItem('dfMini')||'{}');return s&&typeof s==='object'?s:{}}catch(e){return{}}}
+function mgSave(s){try{localStorage.setItem('dfMini',JSON.stringify(s))}catch(e){}}
+function mgLeft(){const s=mgSt();return s.day===mgDay()?Math.max(0,MG.cap-(s.earn||0)):MG.cap}
+function mgPay(n){n=Math.max(0,Math.floor(n));const s=mgSt();if(s.day!==mgDay()){s.day=mgDay();s.earn=0}const give=Math.min(n,Math.max(0,MG.cap-(s.earn||0)));s.earn=(s.earn||0)+give;mgSave(s);if(give>0){try{cxAdd(give)}catch(e){}}return give}
+function mgBest(k,v){const s=mgSt();s.best=s.best||{};const old=s.best[k]||0;const nb=k==='rx'?(old===0||v<old):v>old;if(nb)s.best[k]=v;mgSave(s);return nb}
+/* ---- Logik (testbar) ---- */
+function mgRunNew(){return {lane:1,cars:[],t:0,sp:230,score:0,next:.6,over:false}}
+function mgRunStep(g,dt){if(g.over)return;g.t+=dt;g.sp=230+Math.min(330,g.t*9);g.score+=dt*g.sp/22;g.next-=dt;
+ if(g.next<=0){const n=Math.random()<.25?2:1;const lanes=[0,1,2].sort(()=>Math.random()-.5).slice(0,n);lanes.forEach(l=>g.cars.push({lane:l,y:-60,col:Math.floor(Math.random()*6)}));g.next=Math.max(.38,1.1-g.t*.012)+Math.random()*.25}
+ g.cars.forEach(c=>c.y+=g.sp*dt);g.cars=g.cars.filter(c=>c.y<620);
+ if(g.cars.some(c=>c.lane===g.lane&&c.y>405&&c.y<515))g.over=true}
+function mgRunCoins(score){return Math.min(600,Math.floor(score/6))}
+function mgMemNew(){const E=['🧻','🪥','🐕','🚗','🏝','🪙','🍊','🥥'];const a=E.concat(E).map(e=>({e,up:false,ok:false}));for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return {cards:a,first:-1,lock:false,moves:0,done:false}}
+function mgMemFlip(g,i){if(g.lock||g.done||g.cards[i].up||g.cards[i].ok)return 'x';g.cards[i].up=true;if(g.first<0){g.first=i;return 'one'}g.moves++;const a=g.cards[g.first],b=g.cards[i];if(a.e===b.e){a.ok=b.ok=true;g.first=-1;if(g.cards.every(c=>c.ok)){g.done=true;return 'win'}return 'match'}g.lock=true;const f=g.first;g.first=-1;g.miss=[f,i];return 'miss'}
+function mgMemCoins(moves){return Math.max(20,150-(moves-8)*6)}
+function mgRxCoins(ms){return ms<200?300:ms<250?200:ms<320?120:ms<450?60:20}
+/* ---- Daily ---- */
+function mgDaily(){let s={};try{s=JSON.parse(localStorage.getItem('dfDaily')||'{}')||{}}catch(e){}return s}
+function mgDailyCan(){const s=mgDaily();return s.last!==mgDay()}
+function mgDailyClaim(){const s=mgDaily(),t=new Date(),y=new Date(t.getTime()-864e5),yd=y.getFullYear()+'-'+(y.getMonth()+1)+'-'+y.getDate();if(s.last===mgDay())return 0;s.streak=(s.last===yd?(s.streak||0):0)+1;s.last=mgDay();const n=100*Math.min(7,s.streak)+(s.streak%7===0?500:0);try{localStorage.setItem('dfDaily',JSON.stringify(s))}catch(e){}try{cxAdd(n)}catch(e){}try{accSave(true)}catch(e){}return n}
+/* ---- Oberfläche ---- */
+function mgBox(){let d=document.getElementById('mgbox');if(d)d.remove();d=document.createElement('div');d.id='mgbox';d.style.cssText='position:fixed;inset:0;z-index:100008;background:#12141c;color:#fff;font-family:-apple-system,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;overflow:auto;padding:14px;box-sizing:border-box';document.body.appendChild(d);return d}
+function mgClose(){const d=document.getElementById('mgbox');if(d)d.remove()}
+function mgMenu(msg){const d=mgBox(),b=mgSt().best||{};
+ d.innerHTML='<div style="width:min(100%,460px)"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:24px">🎮 Minispiele</b><button class="pill" id="mgx">Zurück</button></div>'
+  +'<div style="font-size:13px;opacity:.7;margin:6px 0 12px">Heute noch bis zu <b>'+mgLeft().toLocaleString('de-DE')+' 🪙</b> verdienbar.'+(msg?'<br><b style="color:#30d158">'+msg+'</b>':'')+'</div>'
+  +[['run','🐕','Autobahn-Gassi','Weiche den Autos aus! Tippe links/rechts (oder Pfeiltasten).','Rekord: '+Math.floor(b.run||0)+' m'],['mem','🧠','Memory','Finde alle 8 Paare mit möglichst wenig Zügen.','Rekord: '+(b.mem?b.mem+' Züge':'–')],['rx','⚡','Reaktionstest','Tippe, sobald der Bildschirm grün wird.','Rekord: '+(b.rx?b.rx+' ms':'–')]].map(g=>'<button class="row" data-mg="'+g[0]+'" style="width:100%;text-align:left;margin:6px 0;background:#1f2230;border:0;border-radius:16px;padding:14px;color:#fff;display:flex;gap:12px;align-items:center"><span style="font-size:34px">'+g[1]+'</span><span style="flex:1"><b style="font-size:17px">'+g[2]+'</b><div style="font-size:12px;opacity:.7">'+g[3]+'</div></span><small style="opacity:.6">'+g[4]+'</small></button>').join('')+'</div>';
+ d.querySelector('#mgx').onclick=mgClose;d.querySelectorAll('[data-mg]').forEach(b=>b.onclick=()=>({run:mgRunUI,mem:mgMemUI,rx:mgRxUI})[b.dataset.mg]())}
+function mgEnd(title,lines,coins,again){const d=mgBox();const got=mgPay(coins);d.innerHTML='<div style="width:min(100%,420px);text-align:center;margin-top:12vh"><div style="font-size:26px;font-weight:800">'+title+'</div><div style="opacity:.85;margin:10px 0;line-height:1.5">'+lines.join('<br>')+'</div><div style="font-size:22px;color:#ffd60a;font-weight:800;margin:10px 0">'+(got>0?'+'+got.toLocaleString('de-DE')+' 🪙':(coins>0?'Heute ist das Münz-Limit erreicht.':'Keine Münzen'))+'</div><button class="pill blue" id="mga" style="padding:12px 24px;font-size:16px">Nochmal</button> <button class="pill" id="mgb" style="padding:12px 24px;font-size:16px">Menü</button></div>';
+ d.querySelector('#mga').onclick=again;d.querySelector('#mgb').onclick=()=>mgMenu()}
+function mgRunUI(){const d=mgBox();d.innerHTML='<canvas id="mgc" width="360" height="560" style="height:min(86vh,560px);aspect-ratio:360/560;background:#444;border:3px solid #ffd60a;touch-action:none"></canvas><div style="font-size:12px;opacity:.6;margin-top:6px">Links/rechts tippen oder ← →</div>';
+ const cv=d.querySelector('#mgc'),c=cv.getContext('2d'),g=mgRunNew();let last=performance.now(),raf=0,off=0,stop=false;const COL=['#d02020','#2a6fd8','#2aa84a','#f2f2f2','#ff9f0a','#8a3ad8'],X=[60,180,300];
+ const mv=s=>{if(!g.over)g.lane=Math.max(0,Math.min(2,g.lane+s))};
+ cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();mv(e.clientX<r.left+r.width/2?-1:1)});
+ const key=e=>{if(e.key==='ArrowLeft'||e.key==='a')mv(-1);if(e.key==='ArrowRight'||e.key==='d')mv(1)};document.addEventListener('keydown',key);
+ const fin=()=>{stop=true;cancelAnimationFrame(raf);document.removeEventListener('keydown',key)};
+ const draw=()=>{c.fillStyle='#444';c.fillRect(0,0,360,560);c.fillStyle='#fff';for(let l=1;l<3;l++)for(let y=-80+off%80;y<560;y+=80)c.fillRect(l*120-3,y,6,40);
+  g.cars.forEach(k=>{c.fillStyle=COL[k.col];c.fillRect(X[k.lane]-24,k.y-36,48,72);c.fillStyle='#bfe6ff';c.fillRect(X[k.lane]-18,k.y-24,36,16);c.fillStyle='#fff';c.font='16px sans-serif';c.textAlign='center';if(k.y>300)c.fillText('📯',X[k.lane],k.y-40)});
+  c.font='46px sans-serif';c.textAlign='center';c.fillText('🧍🐕',X[g.lane],490);c.fillStyle='#ffd60a';c.font='bold 22px sans-serif';c.textAlign='left';c.fillText(Math.floor(g.score)+' m',12,30)};
+ const loop=now=>{if(stop)return;if(!document.getElementById('mgc')){fin();return}const dt=Math.min(.05,(now-last)/1000);last=now;mgRunStep(g,dt);off+=g.sp*dt;draw();if(g.over){fin();const nb=mgBest('run',Math.floor(g.score));setTimeout(()=>mgEnd('💥 Zusammenstoß!',['Strecke: <b>'+Math.floor(g.score)+' m</b>'+(nb?' · 🏆 Neuer Rekord!':'')],mgRunCoins(g.score),mgRunUI),400);return}raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
+}
+function mgMemUI(){const d=mgBox(),g=mgMemNew();
+ const render=()=>{d.innerHTML='<div style="width:min(100%,420px)"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:22px">🧠 Memory</b><span>Züge: <b>'+g.moves+'</b></span><button class="pill" id="mgx">Menü</button></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px">'
+   +g.cards.map((k,i)=>'<button data-c="'+i+'" style="aspect-ratio:1;border:0;border-radius:14px;font-size:38px;background:'+(k.ok?'#1d5a2a':k.up?'#3a3d6a':'#2a2d40')+';color:#fff">'+(k.up||k.ok?k.e:'❔')+'</button>').join('')+'</div></div>';
+  d.querySelector('#mgx').onclick=()=>mgMenu();d.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const r=mgMemFlip(g,+b.dataset.c);if(r==='x')return;render();if(r==='miss'){setTimeout(()=>{g.miss.forEach(i=>g.cards[i].up=false);g.lock=false;render()},800)}if(r==='win'){const nb=mgBest('mem',g.moves);setTimeout(()=>mgEnd('🎉 Alle Paare gefunden!',['Züge: <b>'+g.moves+'</b>'+(nb?' · 🏆 Neuer Rekord!':'')],mgMemCoins(g.moves),mgMemUI),600)}})};render()}
+function mgRxUI(){const d=mgBox();let state='wait',t0=0,tm=0;
+ d.innerHTML='<div style="width:100%;flex:1;display:flex;flex-direction:column"><button class="pill" id="mgx" style="align-self:flex-start">Menü</button><div id="mgr" style="flex:1;margin-top:10px;border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;text-align:center;padding:20px;background:#a02020;user-select:none">Warte auf Grün …</div></div>';
+ const r=d.querySelector('#mgr');d.querySelector('#mgx').onclick=()=>{clearTimeout(tm);mgMenu()};
+ const start=()=>{state='wait';r.style.background='#a02020';r.textContent='Warte auf Grün …';tm=setTimeout(()=>{state='go';t0=performance.now();r.style.background='#1f9a3a';r.textContent='JETZT TIPPEN!'},1200+Math.random()*3000)};
+ r.addEventListener('pointerdown',()=>{if(state==='wait'){clearTimeout(tm);state='early';r.style.background='#6a3a00';r.textContent='Zu früh! Tippe zum Neustart';return}if(state==='early'){start();return}if(state==='go'){const ms=Math.round(performance.now()-t0);state='done';const nb=mgBest('rx',ms);mgEnd('⚡ '+ms+' ms',[ms<250?'Blitzschnell!':ms<350?'Gut gemacht!':'Geht noch schneller!'+(nb?' · 🏆 Neuer Rekord!':'')],mgRxCoins(ms),mgRxUI)}});start()}
+/* Menü-Knopf + Tagesbonus */
+function mgMenuBtn(){const box=$('box');if(!box||!box.querySelector||box.querySelector('#mgopen')||!box.querySelector('#shopopen'))return;
+ box.insertAdjacentHTML('beforeend','<div class="grp" style="margin-top:12px"><button class="row" id="mgopen"><span class="ic" style="background:#ff375f">🎮</span><span class="tx"><b>Minispiele</b><small>Autobahn-Gassi, Memory, Reaktionstest – Münzen verdienen</small></span><i class="chev">›</i></button></div>');const o=box.querySelector('#mgopen');if(o)o.onclick=()=>mgMenu();
+ if(mgDailyCan()&&!document.getElementById('mgdaily')){const s=mgDaily(),n=100*Math.min(7,(s.streak||0)+1);box.insertAdjacentHTML('afterbegin','<div class="grp" id="mgdaily" style="margin-bottom:10px"><button class="row" id="mgdb"><span class="ic" style="background:#30d158">🎁</span><span class="tx"><b>Täglicher Bonus</b><small>Heute abholen: +'+n+' 🪙 (Serie: jeden Tag mehr, bis 700 🪙)</small></span><i class="chev">›</i></button></div>');
+  const b=box.querySelector('#mgdb');if(b)b.onclick=()=>{const g=mgDailyClaim();if(g){try{sfx('good')}catch(e){}try{toast('🎁 +'+g+' 🪙 · Serie: '+mgDaily().streak+' Tag(e)')}catch(e){}const w=document.getElementById('mgdaily');if(w)w.remove()}}}}
+{const _m=menuStart;menuStart=function(){const r=_m.apply(this,arguments);try{mgMenuBtn()}catch(e){console.error(e)}return r}}
+/* ===== Block 207: Freunde-Menü mit Freundschaftsanfragen (annehmen/ablehnen), Gruppe, Status ===== */
+try{ACCK.push('dfFreqIn');ACCK.push('dfFreqOut');ACCK.push('dfBlocked')}catch(e){}
+const frGet=k=>{try{const a=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+const frPut=(k,a)=>{try{localStorage.setItem(k,JSON.stringify(a))}catch(e){}};
+const frIn=()=>frGet('dfFreqIn').filter(x=>typeof x==='string').slice(0,30);
+const frOut=()=>frGet('dfFreqOut').filter(x=>x&&typeof x.n==='string'&&Date.now()-x.t<7*864e5).slice(0,30);
+const frIs=n=>phFr().some(x=>phLc(x)===phLc(n));
+const frBl=()=>frGet('dfBlocked').filter(x=>typeof x==='string').slice(0,100);
+const frIsBl=n=>!!n&&frBl().some(x=>phLc(x)===phLc(n));
+function frBlock(n){n=cxClean(n);if(n.length<2||phLc(n)===phLc(phMe())){toast('Ungültiger Name.','err');return false}if(!frIsBl(n)){const a=frBl();a.push(n);frPut('dfBlocked',a)}
+ phFrSet(phFr().filter(x=>phLc(x)!==phLc(n)));frPut('dfFreqIn',frIn().filter(x=>phLc(x)!==phLc(n)));frPut('dfFreqOut',frOut().filter(x=>phLc(x.n)!==phLc(n)));try{if(GP.g&&gHost()&&gMem().some(x=>phLc(x)===phLc(n))){GP.g.mem=GP.g.mem.filter(x=>phLc(x)!==phLc(n));gBroadcast()}}catch(e){}
+ toast('🚫 '+n+' ist blockiert');frRender();try{phRender(1)}catch(e){}return true}
+function frUnblock(n){frPut('dfBlocked',frBl().filter(x=>phLc(x)!==phLc(n)));toast(n+' ist nicht mehr blockiert');frRender()}
+function frAdd(n){const a=phFr();if(!a.some(x=>phLc(x)===phLc(n)))a.push(n);phFrSet(a)}
+function frSend(name){name=cxClean(name);const me=phMe();if(!me){toast('Erst deinen Namen eintragen.','err');return false}if(name.length<2||phLc(name)===phLc(me)){toast('Ungültiger Name.','err');return false}
+ if(frIs(name)){toast(name+' ist schon dein Freund.');return false}
+ if(frIsBl(name)){toast('Du hast '+name+' blockiert. Entsperre ihn zuerst.','err');return false}
+ const o=frOut().filter(x=>phLc(x.n)!==phLc(name));o.push({n:name,t:Date.now()});frPut('dfFreqOut',o);
+ const sent=gSend(name,{t:'freq',from:me});toast(sent?'👋 Freundschaftsanfrage an '+name+' geschickt':'Anfrage gespeichert – wird gesendet, sobald du online bist.');frRender();return true}
+function frAccept(n){const i=frIn().filter(x=>phLc(x)!==phLc(n));frPut('dfFreqIn',i);frAdd(n);gSend(n,{t:'facc',from:phMe()});try{sfx('good')}catch(e){}toast('✅ '+n+' ist jetzt dein Freund');frRender();try{phRender(1)}catch(e){}}
+function frDecline(n){frPut('dfFreqIn',frIn().filter(x=>phLc(x)!==phLc(n)));gSend(n,{t:'fno',from:phMe()});frRender()}
+function frRemove(n){phFrSet(phFr().filter(x=>phLc(x)!==phLc(n)));frRender();try{phRender(1)}catch(e){}}
+/* Protokoll */
+{const _d=phData;phData=function(c,d){try{if(d&&typeof d.t==='string'){
+ {const bf=cxClean(d.from||'');if(bf&&frIsBl(bf)){if(d.t==='ring'){phSend(c,{t:'dec',why:'busy'});setTimeout(()=>{try{c.close()}catch(e){}},300)}return}}
+ if(d.t==='ping'){/* Aktivität nur an Freunde zeigen */const from=cxClean(d.from||'');if(phMode()==='off')return;if(!from||!frIs(from)){phSend(c,{t:'pong',st:phMode()==='away'?'away':'on',act:'',g:null,anon:1});return}}
+ else if(d.t==='freq'){const from=cxClean(d.from);if(from.length<2||phLc(from)===phLc(phMe()))return;
+  if(frIs(from)){gSend(from,{t:'facc',from:phMe()});return}
+  if(frOut().some(x=>phLc(x.n)===phLc(from))){/* beide haben sich angefragt → direkt Freunde */frAdd(from);frPut('dfFreqOut',frOut().filter(x=>phLc(x.n)!==phLc(from)));gSend(from,{t:'facc',from:phMe()});toast('✅ '+from+' ist jetzt dein Freund');frRender();return}
+  const i=frIn();if(!i.some(x=>phLc(x)===phLc(from))){i.push(from);frPut('dfFreqIn',i)}
+  gCard('fr_'+phLc(from),'👋 <b>'+vcEsc(from)+'</b> möchte dein Freund sein',[['Annehmen',()=>frAccept(from),'#34c759'],['Ablehnen',()=>frDecline(from)]],30000);try{sfx('good')}catch(e){}frRender();return}
+ else if(d.t==='facc'){const from=cxClean(d.from);if(!frOut().some(x=>phLc(x.n)===phLc(from)))return;frPut('dfFreqOut',frOut().filter(x=>phLc(x.n)!==phLc(from)));frAdd(from);try{sfx('good')}catch(e){}toast('✅ '+from+' hat deine Anfrage angenommen');frRender();try{phRender(1)}catch(e){}return}
+ else if(d.t==='fno'){const from=cxClean(d.from);if(!frOut().some(x=>phLc(x.n)===phLc(from)))return;frPut('dfFreqOut',frOut().filter(x=>phLc(x.n)!==phLc(from)));toast(from+' hat die Anfrage abgelehnt.','err');frRender();return}}}catch(e){console.error('fr',e)}return _d.apply(this,arguments)}}
+/* Ping mit Absender (damit Freunde Aktivität sehen dürfen) */
+phPing=function(n){if(!PH.on||!PH.peer)return;try{const c=PH.peer.connect(phId(n),{reliable:true});c._n=n;c._ping=1;c.on('open',()=>phSend(c,{t:'ping',from:phMe()}));c.on('data',d=>phData(c,d));setTimeout(()=>{try{c.close()}catch(e){}},5000)}catch(e){}};
+/* Unbeantwortete Anfragen immer wieder senden, solange der andere nicht online war */
+setInterval(()=>{try{if(PH.on&&PH.peer&&phMe()){frOut().forEach(o=>gSend(o.n,{t:'freq',from:phMe()}))}}catch(e){}},25000);
+/* Menü */
+let FRO=null;
+function frRender(){const d=document.getElementById('frbox');if(!d)return;frDraw(d)}
+function frOpen(){if(!PH.on)try{phInit(true)}catch(e){}let d=document.getElementById('frbox');if(d)d.remove();d=document.createElement('div');d.id='frbox';d.style.cssText='position:fixed;inset:0;z-index:100009;background:#12141c;color:#fff;font-family:-apple-system,system-ui,sans-serif;overflow:auto;padding:14px;box-sizing:border-box';document.body.appendChild(d);frDraw(d);
+ clearInterval(FRO);FRO=setInterval(()=>{if(!document.getElementById('frbox')){clearInterval(FRO);return}try{if(PH.on)phFr().slice(0,20).forEach(phPing)}catch(e){}frRender()},6000);try{if(PH.on)phFr().slice(0,20).forEach(phPing)}catch(e){}}
+function frDraw(d){const me=phMe(),fr=phFr(),inc=frIn(),out=frOut(),m=phMode(),keep=(d.querySelector('#frname')||{}).value||'',kn=(d.querySelector('#frnm')||{}).value||'',kb=(d.querySelector('#frbn')||{}).value||'';
+ const btn=(id,t,col,sty)=>'<button id="'+id+'" style="border:0;border-radius:12px;background:'+col+';color:#fff;font-size:14px;font-weight:600;padding:9px 14px;'+(sty||'')+'">'+t+'</button>';
+ const pill=(id,t,on,col)=>'<button id="'+id+'" style="flex:1;padding:9px 4px;border:0;border-radius:12px;background:'+(on?col:'#3a3d49')+';color:'+(on&&col==='#ffd60a'?'#000':'#fff')+';font-size:14px;font-weight:600">'+t+'</button>';
+ let h='<div style="width:min(100%,480px);margin:0 auto"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:24px">👥 Freunde</b>'+btn('frx','Zurück','#3a3d49')+'</div>';
+ if(!me){h+='<div class="grp" style="margin:12px 0;padding:12px;background:#1f2230;border-radius:16px"><div style="margin-bottom:8px">Wie heißt du? (Freunde finden dich über deinen Namen)</div><div style="display:flex;gap:8px"><input id="frnm" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+vcEsc(kn)+'" style="flex:1;min-width:0;padding:10px;border-radius:12px;background:#2a2d38;color:#fff;border:1px solid #444;font-size:16px">'+btn('frnmb','Speichern','#0a84ff')+'</div></div></div>';d.innerHTML=h;d.querySelector('#frx').onclick=frClose;d.querySelector('#frnmb').onclick=()=>{const n=cxClean(d.querySelector('#frnm').value);if(n.length<2)return;try{localStorage.setItem('dfPhName',n)}catch(e){}try{phInit(true)}catch(e){}frRender()};return}
+ h+='<div style="font-size:13px;opacity:.7;margin:8px 0">Du bist <b>'+vcEsc(me)+'</b> · Telefon-Server: '+(PH.on?'<span style="color:#30d158">verbunden ✓</span>':'<span style="color:#ff9f0a">verbindet …</span>')+'</div>'
+  +'<div style="display:flex;gap:6px">'+pill('frmon','🟢 Online',m==='on','#34c759')+pill('frmaw','🌙 Abwesend',m==='away','#ffd60a')+pill('frmoff','⚫ Offline',m==='off','#636366')+'</div><div style="font-size:12px;opacity:.55;margin:5px 0 12px">'+(m==='away'?'Freunde sehen nur „abwesend“, nicht was du spielst.':m==='off'?'Niemand kann dich sehen oder anrufen.':'Nur deine Freunde sehen, was du gerade spielst.')+'</div>';
+ if(inc.length)h+='<div style="font-size:14px;font-weight:700;margin:6px 0">👋 Freundschaftsanfragen ('+inc.length+')</div>'+inc.map(n=>'<div style="display:flex;align-items:center;gap:8px;background:#2a1f4a;border-radius:14px;padding:8px 10px;margin-bottom:6px">'+phAv(n,38,0)+'<span style="flex:1;font-weight:600">'+vcEsc(n)+'</span>'+btn('fa_'+vcEsc(n),'Annehmen','#34c759')+btn('fd_'+vcEsc(n),'✕','#3a3d49')+'</div>').join('');
+ h+='<div style="font-size:14px;font-weight:700;margin:10px 0 6px">➕ Freund hinzufügen</div><div style="display:flex;gap:8px"><input id="frname" placeholder="Name des Freundes" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+vcEsc(keep)+'" style="flex:1;min-width:0;padding:10px;border-radius:12px;background:#2a2d38;color:#fff;border:1px solid #444;font-size:16px">'+btn('frsend','Anfrage senden','#0a84ff')+'</div><div style="font-size:12px;opacity:.55;margin:4px 0 8px">Dein Freund muss die Anfrage annehmen.</div>';
+ if(out.length)h+='<div style="font-size:13px;opacity:.7;margin:6px 0">⏳ Gesendet, wartet auf Antwort</div>'+out.map(o=>'<div style="display:flex;align-items:center;gap:8px;padding:4px 0;opacity:.85">'+phAv(o.n,30,0)+'<span style="flex:1">'+vcEsc(o.n)+'</span><button data-fc="'+vcEsc(o.n)+'" style="border:0;background:none;color:#aaa;font-size:13px">zurückziehen</button></div>').join('');
+ h+='<div style="font-size:14px;font-weight:700;margin:12px 0 6px">Meine Freunde ('+fr.length+')</div>';
+ h+=fr.length?fr.map(n=>{const pr=PH.pres[phLc(n)];const inG=GP.g&&gMem().some(x=>phLc(x)===phLc(n));return '<div style="display:flex;align-items:center;gap:8px;background:#1f2230;border-radius:14px;padding:8px 10px;margin-bottom:6px">'+phAv(n,38,0)+'<div style="flex:1;min-width:0"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+vcEsc(n)+(inG?' 👥':'')+'</div><div style="font-size:12px">'+gStTxt(n)+(pr&&pr.g?' · 👥 in Gruppe':'')+'</div></div>'
+   +'<button data-fcall="'+vcEsc(n)+'" style="width:38px;height:38px;border-radius:50%;border:0;background:#34c759;font-size:17px;padding:0">📞</button>'
+   +(GP.g&&gHost()&&!inG?'<button data-finv="'+vcEsc(n)+'" style="width:38px;height:38px;border-radius:50%;border:0;background:#3a3d49;font-size:17px;padding:0">📩</button>':(!GP.g&&pr&&pr.g?'<button data-freq="'+vcEsc(n)+'" style="width:38px;height:38px;border-radius:50%;border:0;background:#3a3d49;font-size:17px;padding:0">🙋</button>':''))
+   +'<button data-fblk="'+vcEsc(n)+'" title="Blockieren" style="width:34px;height:34px;border-radius:50%;border:0;background:#3a3d49;font-size:15px;padding:0">🚫</button><button data-fdel="'+vcEsc(n)+'" title="Entfernen" style="border:0;background:none;color:#888;font-size:20px;padding:0 4px">×</button></div>'}).join(''):'<div style="opacity:.55;font-size:13px">Noch keine Freunde. Schick oben eine Anfrage.</div>';
+ const bl=frBl();h+='<div style="font-size:14px;font-weight:700;margin:14px 0 6px">🚫 Blockiert ('+bl.length+')</div><div style="font-size:12px;opacity:.55;margin-bottom:6px">Blockierte sehen dich nicht, können dich nicht anrufen und dir keine Anfragen oder Einladungen schicken.</div><div style="display:flex;gap:8px"><input id="frbn" placeholder="Name blockieren" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;padding:10px;border-radius:12px;background:#2a2d38;color:#fff;border:1px solid #444;font-size:16px">'+btn('frbb','Blockieren','#8e2a2a')+'</div>'+bl.map(n=>'<div style="display:flex;align-items:center;gap:8px;padding:6px 0">'+phAv(n,30,0)+'<span style="flex:1;opacity:.85">'+vcEsc(n)+'</span><button data-fub="'+vcEsc(n)+'" style="border:0;border-radius:10px;background:#3a3d49;color:#fff;padding:6px 12px;font-size:13px">Entsperren</button></div>').join('');
+ h+='<div style="font-size:14px;font-weight:700;margin:14px 0 6px">👥 Gruppe</div>';
+ if(!GP.g)h+='<div style="font-size:12px;opacity:.55;margin-bottom:6px">Beitritt nur per Einladung – oder per Anfrage (🙋) bei einem Freund in einer Gruppe.</div>'+btn('frgnew','Gruppe erstellen','#0a84ff','width:100%;padding:12px');
+ else{h+='<div style="background:#1f2230;border-radius:14px;padding:8px 10px">'+gMem().map(n=>'<div style="display:flex;align-items:center;gap:8px;padding:4px 0">'+phAv(n,30,0)+'<span style="flex:1">'+vcEsc(n)+(phLc(n)===phLc(me)?' (du)':'')+'</span>'+(phLc(n)===phLc(GP.g.host)?'👑':'')+'</div>').join('')+'</div>';
+  if(gHost())h+='<div style="font-size:12px;opacity:.55;margin:6px 0">Tippe bei einem Freund auf 📩, um ihn einzuladen.</div><div style="display:flex;gap:6px">'+btn('frsmp','▶ Multiplayer starten','#34c759','flex:1')+btn('frsio','▶ Insel Online','#34c759','flex:1')+'</div><div style="font-size:12px;opacity:.55;margin:4px 0">Alle in der Gruppe bekommen die Einladung automatisch – kein Code nötig.</div>';
+  h+=btn('frglv','Gruppe verlassen','#3a3d49','width:100%;margin-top:6px')}
+ h+='</div>';d.innerHTML=h;const q=i=>d.querySelector('#'+i);
+ q('frx').onclick=frClose;q('frmon').onclick=()=>{phSetMode('on');frRender()};q('frmaw').onclick=()=>{phSetMode('away');frRender()};q('frmoff').onclick=()=>{phSetMode('off');frRender()};
+ q('frsend').onclick=()=>{const v=q('frname').value;if(frSend(v)){const e=d.querySelector('#frname');if(e)e.value=''}};
+ d.querySelectorAll('[id^="fa_"]').forEach(b=>b.onclick=()=>frAccept(b.id.slice(3)));d.querySelectorAll('[id^="fd_"]').forEach(b=>b.onclick=()=>frDecline(b.id.slice(3)));
+ d.querySelectorAll('[data-fc]').forEach(b=>b.onclick=()=>{const n=b.getAttribute('data-fc');frPut('dfFreqOut',frOut().filter(x=>phLc(x.n)!==phLc(n)));frRender()});
+ d.querySelectorAll('[data-fcall]').forEach(b=>b.onclick=()=>{frClose();phCallFriend(b.getAttribute('data-fcall'));try{phPanel(true)}catch(e){}});
+ d.querySelectorAll('[data-finv]').forEach(b=>b.onclick=()=>gInvite(b.getAttribute('data-finv')));d.querySelectorAll('[data-freq]').forEach(b=>b.onclick=()=>gAsk(b.getAttribute('data-freq')));
+ d.querySelectorAll('[data-fblk]').forEach(b=>b.onclick=()=>frBlock(b.getAttribute('data-fblk')));d.querySelectorAll('[data-fub]').forEach(b=>b.onclick=()=>frUnblock(b.getAttribute('data-fub')));if(q('frbb'))q('frbb').onclick=()=>{const v=q('frbn').value;if(frBlock(v)){const e=d.querySelector('#frbn');if(e)e.value=''}};
+ d.querySelectorAll('[data-fdel]').forEach(b=>b.onclick=()=>frRemove(b.getAttribute('data-fdel')));
+ if(q('frgnew'))q('frgnew').onclick=()=>{gCreate();frRender()};if(q('frglv'))q('frglv').onclick=()=>{gLeave(true);frRender()};
+ if(q('frsmp'))q('frsmp').onclick=()=>{frClose();gStart('mp')};if(q('frsio'))q('frsio').onclick=()=>{frClose();gStart('io')}}
+function frClose(){clearInterval(FRO);const d=document.getElementById('frbox');if(d)d.remove()}
+/* Gruppen-Änderungen im Menü sichtbar machen */
+{const _r=phRender;phRender=function(){const r=_r.apply(this,arguments);try{frRender()}catch(e){}return r}}
+/* Startmenü-Knopf (mit Zähler) */
+function frMenuBtn(){const box=$('box');if(!box||!box.querySelector||!box.querySelector('#shopopen'))return;const n=frIn().length;
+ let o=box.querySelector('#fropen');if(!o){box.insertAdjacentHTML('beforeend','<div class="grp" style="margin-top:12px"><button class="row" id="fropen"><span class="ic" style="background:#0a84ff">👥</span><span class="tx"><b>Freunde</b><small>Anfragen, Freundesliste, Gruppe, was Freunde spielen</small></span><i class="chev">›</i></button></div>');o=box.querySelector('#fropen');if(o)o.onclick=frOpen}
+ try{const sm=o.querySelector('small');if(sm&&n)sm.innerHTML='<b style="color:#ff9f0a">'+n+' neue Anfrage'+(n>1?'n':'')+'</b> · Freundesliste, Gruppe'}catch(e){}}
+{const _m=menuStart;menuStart=function(){const r=_m.apply(this,arguments);try{frMenuBtn()}catch(e){console.error(e)}return r}}
+/* Telefon-Fenster: „Hinzufügen“ schickt jetzt eine Anfrage, plus Link zum Freunde-Menü */
+{const _g=gDecorate;gDecorate=function(){_g.apply(this,arguments);try{const p=document.getElementById('php');const b=p&&p.querySelector('#phb');if(!b)return;const add=b.querySelector('#phadd');if(add)add.onclick=()=>{const v=b.querySelector('#phin2');if(frSend(v.value))v.value=''};
+  if(!b.querySelector('#phfr')){b.insertAdjacentHTML('beforeend','<button id="phfr" style="width:100%;margin-top:10px;padding:10px;border:0;border-radius:12px;background:#0a84ff;color:#fff;font-size:14px;font-weight:600">👥 Freunde-Menü öffnen (Anfragen, Gruppe)</button>');b.querySelector('#phfr').onclick=()=>{phPanel(false);frOpen()}}}catch(e){}}}
 menuStart();
 requestAnimationFrame(frame);
 </script></body></html>

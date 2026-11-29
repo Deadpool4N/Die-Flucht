@@ -8737,6 +8737,17 @@ function frMenuBtn(){const box=$('box');if(!box||!box.querySelector||!box.queryS
 /* Telefon-Fenster: „Hinzufügen“ schickt jetzt eine Anfrage, plus Link zum Freunde-Menü */
 {const _g=gDecorate;gDecorate=function(){_g.apply(this,arguments);try{const p=document.getElementById('php');const b=p&&p.querySelector('#phb');if(!b)return;const add=b.querySelector('#phadd');if(add)add.onclick=()=>{const v=b.querySelector('#phin2');if(frSend(v.value))v.value=''};
   if(!b.querySelector('#phfr')){b.insertAdjacentHTML('beforeend','<button id="phfr" style="width:100%;margin-top:10px;padding:10px;border:0;border-radius:12px;background:#0a84ff;color:#fff;font-size:14px;font-weight:600">👥 Freunde-Menü öffnen (Anfragen, Gruppe)</button>');b.querySelector('#phfr').onclick=()=>{phPanel(false);frOpen()}}}catch(e){}}}
+/* ===== Block 208: Große Icon-Leiste im Menü (Freunde, Telefon, Minispiele, Werbung) – direkt antippbar ===== */
+(function(){
+ const st=document.createElement('style');st.textContent='#dfdock{position:fixed;left:max(10px,env(safe-area-inset-left,0px));top:50%;transform:translateY(-50%);z-index:9000;display:none;flex-direction:column;gap:14px}#dfdock button{width:68px;height:68px;border:0;border-radius:20px;color:#fff;font-size:30px;line-height:1.1;padding:0;position:relative;box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}#dfdock button:active{transform:scale(.94)}#dfdock button small{font-size:11px;font-weight:700;margin-top:2px;letter-spacing:.2px}#dfdock .bd{position:absolute;right:-6px;top:-6px;min-width:22px;height:22px;border-radius:11px;background:#ff3b30;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px;box-shadow:0 2px 6px rgba(0,0,0,.5)}';document.head.appendChild(st);
+ const d=document.createElement('div');d.id='dfdock';
+ const B=[['dkfr','👥','Freunde','linear-gradient(145deg,#4aa3ff,#0a5fd8)',()=>frOpen()],['dkph','📞','Telefon','linear-gradient(145deg,#5be07a,#1f9a3a)',()=>phPanel(true)],['dkmg','🎮','Spiele','linear-gradient(145deg,#ff6a8a,#d0264a)',()=>mgMenu()],['dkad','📺','Werbung','linear-gradient(145deg,#c27cf0,#7a2fd0)',()=>{try{CXTAB.tab='ads';shopUI('ads')}catch(e){}}]];
+ d.innerHTML=B.map(b=>'<button id="'+b[0]+'" style="background:'+b[3]+'">'+b[1]+'<small>'+b[2]+'</small></button>').join('');document.body.appendChild(d);
+ B.forEach(b=>{const e=d.querySelector('#'+b[0]);e.addEventListener('click',()=>{try{b[4]()}catch(x){console.error(x)}})});
+ setInterval(()=>{try{const menu=!!document.getElementById('shopopen')&&document.getElementById('ov')&&document.getElementById('ov').classList.contains('on')&&!document.getElementById('frbox')&&!document.getElementById('mgbox')&&!document.getElementById('php')||false;
+  const open=!!document.getElementById('shopopen')&&!document.getElementById('frbox')&&!document.getElementById('mgbox')&&!(document.getElementById('php')&&document.getElementById('php').style.display!=='none')&&!document.getElementById('adfx')&&!document.getElementById('kbfx');
+  d.style.display=open?'flex':'none';const n=(typeof frIn==='function')?frIn().length:0;let bd=d.querySelector('#dkfr .bd');if(n){if(!bd){bd=document.createElement('span');bd.className='bd';d.querySelector('#dkfr').appendChild(bd)}bd.textContent=n}else if(bd)bd.remove()}catch(e){}},400);
+})();
 menuStart();
 requestAnimationFrame(frame);
 </script></body></html>

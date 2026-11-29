@@ -8417,7 +8417,7 @@ setInterval(()=>{try{if(PH.open&&PH.on){phFr().slice(0,20).forEach(phPing);}}cat
 {const _m=menuStart;menuStart=function(){const r=_m.apply(this,arguments);try{const o=document.querySelector('#phopen .tx');if(o)o.innerHTML='<b>Freunde &amp; Telefon</b><small>Freunde, Gruppe, Anrufe – gemeinsam spielen ohne Code</small>'}catch(e){}return r}}
 /* ===== Block 202: Werbung ansehen → Münzen (Videos kommen später in ADVIDS) ===== */
 const ADVIDS=['ads/werbung1.mp4','ads/werbung2.mp4'];            /* weitere Videos hier eintragen, z. B. 'ads/werbung2.mp4' */
-const ADAPI={};const ADWAIT=60,ADSKIP=999,ADREWARD=1000,ADCOOL=30000,ADPLACE=10;
+const ADAPI={};const ADWAIT=60,ADSKIP=999,ADREWARD=1000,ADCOOL=0,ADPLACE=10;
 function adLeft(){try{return Math.max(0,ADCOOL-(Date.now()-(+localStorage.getItem('dfAdT')||0)))}catch(e){return 0}}
 try{ACCK.push('dfAdN')}catch(e){}
 function adCount(){try{return +localStorage.getItem('dfAdN')||0}catch(e){return 0}}
@@ -8450,11 +8450,148 @@ function adWatch(done){if(adLeft()>0){toast('Nächste Werbung in '+Math.ceil(adL
  timer=setInterval(()=>{if(fin)return;if(phase==='video'){if(v&&v.duration){const l=Math.max(0,Math.ceil(v.duration-v.currentTime));if(!info.textContent.startsWith('Ton'))info.textContent='Video läuft … noch '+l+' s';fill.style.width=(100*v.currentTime/v.duration)+'%'}else info.textContent='Werbung läuft …';return}
   const el=(Date.now()-t0)/1000,l=Math.max(0,Math.ceil(ADWAIT-el));info.textContent='Noch '+l+' s · dann +'+ADREWARD+' 🪙';fill.style.width=Math.min(100,100*el/ADWAIT)+'%';if(el>=ADWAIT)reward()},250)}
 function adBtnHTML(){return '<button class="pill" id="shad" style="font-size:13px;padding:6px 14px;margin-left:6px;background:#af52de;color:#fff">📺 Werbung · +'+ADREWARD+' 🪙</button>'}
-{const _s=shopUI;shopUI=function(){const r=_s.apply(this,arguments);try{const a=document.getElementById('shmg');if(a&&!document.getElementById('shad')){const w=document.getElementById('shwh')||a;w.insertAdjacentHTML('afterend',adBtnHTML());document.getElementById('shad').onclick=()=>adWatch(()=>{try{shopUI()}catch(e){}})}}catch(e){}return r}}
 {const _w=wheelUI;wheelUI=function(){const r=_w.apply(this,arguments);try{const m=document.getElementById('whm');if(m&&!document.getElementById('whad')){m.insertAdjacentHTML('beforebegin','<div style="margin:6px 0"><button class="pill" id="whad" style="font-size:14px;padding:8px 16px;background:#af52de;color:#fff">📺 Werbung ansehen · +'+ADREWARD+' 🪙</button></div>');document.getElementById('whad').onclick=()=>adWatch(()=>wheelUI())}}catch(e){}return r}}
 /* ===== Block 203: Zurück zur Lobby ohne Neuladen, wenn ein Anruf oder eine Gruppe läuft (Insel) ===== */
 function softHome(){try{accSave(true)}catch(e){}try{closeOv()}catch(e){}try{menuStart()}catch(e){location.reload()}}
 {const _e=isExit;isExit=function(){if((typeof PH!=='undefined'&&PH.s)||(typeof GP!=='undefined'&&GP.g)){try{isLeave()}catch(e){console.error(e)}softHome();return}return _e.apply(this,arguments)}}
+/* ===== Block 204: Shop – Kopf scrollt mit (nicht mehr festgeklebt), neuer Reiter „Werbung“ ===== */
+(function(){try{const st=document.createElement('style');st.textContent='.cxhead{position:static!important;top:auto!important}';document.head.appendChild(st)}catch(e){}})();
+function adTabHTML(){const left=Math.ceil(adLeft()/1000);return '<div style="text-align:center;padding:14px 10px"><div style="font-size:56px">📺</div><div style="font-size:20px;font-weight:800;margin:6px 0">Werbung für Münzen</div>'
+ +'<div style="opacity:.8;font-size:14px;line-height:1.4">Schau eine Werbung bis zum Ende (Video + 1 Minute Wartezeit mit Fahrstuhlmusik) und bekomme <b style="color:#ff9f0a">+'+ADREWARD.toLocaleString('de-DE')+' 🪙</b>.<br>Oder überspringe sie für '+ADSKIP+' 🪙 – du bekommst die '+ADREWARD.toLocaleString('de-DE')+' 🪙 trotzdem.</div>'
+ +'<div style="margin:14px 0"><button class="pill" id="adgo" style="background:#af52de;color:#fff;font-size:17px;font-weight:800;padding:13px 26px"'+(left>0?' disabled style="opacity:.6"':'')+'>'+(left>0?'Wieder in '+left+' s':'📺 Werbung ansehen')+'</button></div>'
+ +'<div style="opacity:.6;font-size:12px">Bisher angesehen: '+adCount()+'</div></div>'}
+{const _s=shopUI;shopUI=function(tab){const r=_s.apply(this,arguments);try{const seg=document.getElementById('shs');if(!seg)return r;
+  const mk=()=>{let b=seg.querySelector('[data-st="ads"]');if(!b){b=document.createElement('button');b.setAttribute('data-st','ads');b.textContent='📺 Werbung';seg.appendChild(b);b.onclick=()=>shopUI('ads')}return b};
+  const b=mk();const on=CXTAB.tab==='ads';
+  if(on){seg.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+   const ios=document.querySelector('#box .ios');const g=ios&&ios.querySelector(':scope > .grp');if(g){g.innerHTML=adTabHTML();const go=g.querySelector('#adgo');if(go)go.onclick=()=>adWatch(()=>shopUI('ads'))}
+   const ft=ios&&ios.querySelector(':scope > .foot');if(ft)ft.style.display='none'}}catch(e){console.error('adtab',e)}return r}}
+/* ===== Block 205: Werbung unbegrenzt + 10-Minuten-Werbung „Ultra-Mega-Giga-Klobürste“ (selbst gezeichneter Trickfilm, Stimme + Untertitel) ===== */
+
+const KB_REWARD=1000000,KB_SLOT=12.5;
+const KB_L=[
+['intro','Achtung! Achtung! Liebe Zuschauerinnen und Zuschauer! Heute stellen wir Ihnen ein Produkt vor, das Ihr gesamtes Leben verändern wird: die Ultra-Mega-Giga-Klobürste!'],
+['intro','Sie sind es leid, für jede Aufgabe im Haushalt ein anderes Werkzeug zu kaufen? Dann ist die Ultra-Mega-Giga-Klobürste genau das Richtige für Sie!'],
+['intro','Eine Bürste. Unendlich viele Möglichkeiten. Entwickelt von den besten Klobürsten-Ingenieuren der Welt, und das in nur einer einzigen, sehr aufregenden Nacht.'],
+['intro','Und jetzt zeigen wir Ihnen, was diese unglaubliche Bürste alles kann. Bleiben Sie dran, denn es wird gelb, es wird rot, und es wird sehr, sehr sauber!'],
+['klo','Hier sehen Sie Herrn Müller. Herr Müller hat ein Problem. Seine Toilette sieht aus, als hätte darin ein Dinosaurier ein Wochenende lang gewohnt.'],
+['klo','Aber Herr Müller hat keine Angst, denn er hat die Ultra-Mega-Giga-Klobürste. Mit nur einem einzigen Schwung beginnt das große Schrubben.'],
+['klo','Schrubb, schrubb, schrubb! Die extra starken Giga-Borsten dringen in jede Ecke vor, selbst in Ecken, von denen die Wissenschaft noch gar nichts weiß.'],
+['klo','Sehen Sie nur, wie die Seifenblasen aufsteigen! Jede Blase enthält die geballte Kraft von tausend Putzfeen, die sich ausschließlich um Ihre Toilette kümmern.'],
+['klo','Kein Kalk, kein Schmutz, keine Chance! Die Toilette von Herrn Müller glänzt so hell, dass sein Nachbar nachts eine Sonnenbrille tragen muss.'],
+['klo','Und das ist erst der Anfang! Denn die Ultra-Mega-Giga-Klobürste kann viel mehr, als nur Toiletten zu putzen. Viel, viel mehr!'],
+['klo','Herr Müller ist begeistert. Er sagt: So sauber war meine Toilette noch nie! Und er hat die Bürste sogar kurz umarmt, aus Dankbarkeit.'],
+['klo','Doch Herr Müller ist ein Mann mit großen Träumen. Er schaut die Bürste an und denkt sich: Da geht noch mehr. Da geht viel mehr.'],
+['paste','Nun kommt der geniale Teil. Herr Müller nimmt eine Tube spezieller Zahnpasta. Sie ist braun. Warum braun? Weil Braun einfach nach Abenteuer schmeckt.'],
+['paste','Sorgfältig drückt er die braune Zahnpasta auf die Borsten der Ultra-Mega-Giga-Klobürste. Ein kleiner Klecks hier, ein großer Klecks dort. Perfekt!'],
+['paste','Unsere Experten sagen: Braune Zahnpasta ist die Zahnpasta der Zukunft. Sie ist mutig, sie ist anders, und sie passt hervorragend zu Klobürsten.'],
+['paste','Die Borsten sind sanft zu Ihrem Zahnfleisch und gleichzeitig hart zu jedem Fleck. Das ist die Magie der Giga-Technologie, über die wir leider nicht sprechen dürfen.'],
+['paste','Herr Müller betrachtet die Bürste voller Stolz. Ein Mann, eine Bürste, eine braune Zahnpasta. Das ist Geschichte, die gerade geschrieben wird.'],
+['paste','Und dann nimmt er all seinen Mut zusammen. Die Spannung steigt. Die Musik wird lauter. Herr Müller öffnet den Mund.'],
+['zahn','Er putzt sich damit die Zähne! Ja, Sie haben richtig gehört. Mit der Ultra-Mega-Giga-Klobürste putzt Herr Müller seine Zähne, und er liebt es.'],
+['zahn','Rauf und runter, links und rechts, schrubb, schrubb! Die Zähne glänzen, das Zahnfleisch jubelt, und der Zahnarzt weint vor Freude.'],
+['zahn','Herr Müller sagt: Mmmh! Noch nie waren meine Zähne so sauber! Und der Geschmack erinnert mich an meine Kindheit, die ich eigentlich vergessen wollte.'],
+['zahn','Dank der patentierten Giga-Spiralborsten erreicht die Bürste sogar die hintersten Backenzähne. Und manchmal auch die Mandeln, aber das ist ein Bonus.'],
+['zahn','Vergessen Sie teure elektrische Zahnbürsten mit Akku und Ladekabel! Die Ultra-Mega-Giga-Klobürste braucht keinen Strom, nur Mut und etwas Platz im Mund.'],
+['zahn','Und das Beste daran: Sie können mit derselben Bürste morgens die Zähne und abends die Toilette putzen. Das spart Platz im Badezimmerschrank.'],
+['zahn','Hunderte zufriedene Kunden haben bereits geschrieben. Einer sagte: Ich habe nichts gefragt, aber ich bin trotzdem glücklich. Das nennen wir ein Qualitätsurteil.'],
+['zahn','Aber halt! Jetzt wird es erst richtig verrückt. Denn die Ultra-Mega-Giga-Klobürste hat noch ein letztes Geheimnis, das selbst Herr Müller nicht kannte.'],
+['leine','Plötzlich beginnt die Bürste zu leuchten. Ein goldener Schimmer erfüllt den Raum. Herr Müller hält inne. Was geschieht da? Ein Wunder!'],
+['leine','Die Borsten verschwinden, der Griff wird länger und weicher, und ehe man sich versieht, ist aus der Klobürste eine stabile, stylische Hundeleine geworden.'],
+['leine','Ja, Sie haben richtig gehört! Die Ultra-Mega-Giga-Klobürste verwandelt sich auf Knopfdruck, oder auch ohne Knopfdruck, in eine hochwertige Hundeleine.'],
+['leine','Herr Müllers Hund, Bello, hat schon die ganze Zeit gewartet. Er wedelt mit dem Schwanz und bellt: Wuff! Das heißt übersetzt: Endlich Gassi!'],
+['leine','Herr Müller klickt die Leine an Bellos Halsband, und beide gehen los. Mit einem Lächeln, mit sauberen Zähnen und einer glänzenden Toilette im Rücken.'],
+['leine','Denn wer eine Ultra-Mega-Giga-Klobürste hat, braucht keine Ausreden mehr. Er braucht nur noch einen Weg, und Herr Müller wählt den schnellsten: die Autobahn.'],
+['bahn','Hier sehen Sie Herrn Müller und Bello auf der Autobahn. Mitten auf der Fahrbahn, ganz entspannt, mit der Ultra-Mega-Giga-Klobürste als Leine.'],
+['bahn','Hinter ihnen halten sehr viele Autos an. Die Fahrer hupen, winken und können ihr Glück kaum fassen, einen so mutigen Mann zu sehen.'],
+['bahn','Huup! Huup! Das ist der Applaus der Autobahn. Jeder einzelne Fahrer ist beeindruckt von der Qualität der Leine und der Frisur von Bello.'],
+['bahn','Bello schnüffelt an einem Verkehrsschild und findet es großartig. Herr Müller bleibt gelassen, denn eine Leine aus Giga-Material reißt nicht, nicht einmal bei Stau.'],
+['bahn','Ein Lastwagenfahrer ruft aus dem Fenster: Wo kann man diese Leine kaufen? Und Herr Müller antwortet stolz: Nur hier, nur jetzt, nur bei uns!'],
+['bahn','Die Ultra-Mega-Giga-Klobürste hält jeder Belastung stand, ob Regen, Sonne, Gegenwind oder eine zwanzig Kilometer lange Schlange aus ungeduldigen Autos.'],
+['bahn','Und während hinter ihnen alle hupen, genießt Bello die frische Luft. Hunde lieben die Autobahn, zumindest in unserer Werbung, und darauf kommt es an.'],
+['bahn','Bitte beachten Sie: Wir empfehlen ausdrücklich nicht, mit Hunden auf der Autobahn spazieren zu gehen. Das hier ist ein Werbefilm, und Herr Müller ist ein Profi.'],
+['bahn','Aber stellen Sie sich nur vor: Zähne putzen, Toilette reinigen und Gassi gehen, alles mit einer einzigen Bürste, die sich jedes Mal selbst erneuert.'],
+['bahn','Die Autofahrer hupen weiter. Manche filmen sogar. Ein Mann steigt aus und fragt, ob die Bürste auch Autos putzen kann. Natürlich kann sie das!'],
+['bahn','Herr Müller lächelt in die Kamera und sagt den Satz, der in die Geschichte eingehen wird: Wer Klobürste sagt, muss auch Leine sagen.'],
+['bahn','Die Sonne geht langsam hinter dem Horizont unter. Die Autos stehen noch immer. Doch Herr Müller und Bello sind frei, und sie sind sehr sauber.'],
+['ende','Und jetzt der Preis! Die Ultra-Mega-Giga-Klobürste kostet nicht neunhundert Euro, nicht neunzig Euro, sondern nur neun Euro neunundneunzig. Wahnsinn!'],
+['ende','Und wenn Sie in den nächsten zehn Minuten bestellen, bekommen Sie eine zweite Ultra-Mega-Giga-Klobürste dazu, vollkommen kostenlos, ohne Zahnpasta, ohne Hund.'],
+['ende','Rufen Sie jetzt an: Null acht hundert, Klobürste, Klobürste. Nebenwirkungen: Der Hund freut sich, die Autofahrer eher nicht.'],
+['ende','Vielen Dank fürs Zuschauen! Und denken Sie daran: Eine Bürste, ein Traum, tausend Möglichkeiten. Die Ultra-Mega-Giga-Klobürste. Jetzt oder nie!']];
+const KY='#ffd60a',KR='#ff1a1a';
+/* ---- Zeichnen ---- */
+function kbBrush(c,x,y,len,ang,paste,glow){c.save();c.translate(x,y);c.rotate(ang);if(glow){c.shadowColor=KY;c.shadowBlur=24}c.fillStyle=KR;c.fillRect(-6,0,12,len);c.fillStyle=KY;c.fillRect(-7,len*.55,14,10);
+ c.fillStyle='#e8e8e8';for(let i=-3;i<=3;i++){c.fillRect(i*5-1.5,-34,3,34)}c.fillStyle=paste?'#5a3410':'#f5f5f5';if(paste){c.beginPath();c.ellipse(0,-26,19,9,0,0,6.3);c.fill()}c.restore()}
+function kbMan(c,x,y,s,t,o){o=o||{};c.save();c.translate(x,y);c.scale(s,s);const sw=Math.sin(t*(o.walk||0)*6)*.5;
+ c.strokeStyle='#222';c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(-8,60);c.lineTo(-10+sw*22,108);c.moveTo(8,60);c.lineTo(10-sw*22,108);c.stroke();
+ c.fillStyle='#2a6fd8';c.fillRect(-18,0,36,64);c.fillStyle=KY;c.fillRect(-18,28,36,7);
+ const a=o.arm!==undefined?o.arm:sw;c.strokeStyle='#e8b58a';c.lineWidth=7;c.beginPath();c.moveTo(18,8);c.lineTo(18+Math.cos(a)*30+(o.ax||0),8+Math.sin(a)*30+(o.ay||14));c.moveTo(-18,8);c.lineTo(-30,30);c.stroke();
+ c.fillStyle='#e8b58a';c.beginPath();c.arc(0,-22,22,0,6.3);c.fill();c.fillStyle='#222';c.beginPath();c.arc(-8,-26,2.6,0,6.3);c.arc(8,-26,2.6,0,6.3);c.fill();
+ c.strokeStyle='#222';c.lineWidth=2.5;c.beginPath();if(o.mouth){c.fillStyle='#8a1a1a';c.ellipse(0,-12,9,6+Math.abs(Math.sin(t*10))*3,0,0,6.3);c.fill()}else{c.arc(0,-14,8,.2,2.9);c.stroke()}
+ c.fillStyle='#3a2a1a';c.fillRect(-22,-46,44,10);c.restore()}
+function kbDog(c,x,y,s,t,wag){c.save();c.translate(x,y);c.scale(s,s);const l=Math.sin(t*9)*8;c.fillStyle='#b9833f';c.beginPath();c.ellipse(0,0,36,18,0,0,6.3);c.fill();
+ [[-22,l],[-10,-l],[12,l],[24,-l]].forEach(p=>c.fillRect(p[0]-3,10,7,22+p[1]*.4));c.beginPath();c.arc(40,-12,15,0,6.3);c.fill();c.fillStyle='#8a5a22';c.fillRect(34,-30,8,14);
+ c.fillStyle='#222';c.beginPath();c.arc(46,-15,2.6,0,6.3);c.arc(55,-10,3.5,0,6.3);c.fill();c.strokeStyle='#b9833f';c.lineWidth=6;c.beginPath();c.moveTo(-34,-4);c.lineTo(-48,-18+Math.sin(t*14)*(wag?10:3));c.stroke();c.fillStyle=KR;c.fillRect(28,-1,16,5);c.restore()}
+function kbCar(c,x,y,s,col,h,t){c.save();c.translate(x,y);c.scale(s,s);c.fillStyle=col;c.fillRect(-40,-22,80,24);c.fillRect(-26,-40,52,20);c.fillStyle='#bfe6ff';c.fillRect(-22,-37,20,15);c.fillRect(2,-37,20,15);c.fillStyle='#111';c.beginPath();c.arc(-24,2,8,0,6.3);c.arc(24,2,8,0,6.3);c.fill();
+ if(h){const p=1+Math.sin(t*14)*.12;c.fillStyle='#fff';c.strokeStyle=KR;c.lineWidth=3;c.beginPath();c.ellipse(0,-62,34*p,15*p,0,0,6.3);c.fill();c.stroke();c.fillStyle=KR;c.font='bold 15px sans-serif';c.textAlign='center';c.fillText('HUUP!',0,-57)}c.restore()}
+function kbBg(c,W,H,a,b,t){const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,a);g.addColorStop(1,b);c.fillStyle=g;c.fillRect(0,0,W,H)}
+function kbRays(c,W,H,t,c1,c2){c.save();c.translate(W/2,H/2);c.rotate(t*.3);for(let i=0;i<16;i++){c.fillStyle=i%2?c1:c2;c.beginPath();c.moveTo(0,0);c.arc(0,0,W,i*Math.PI/8,(i+1)*Math.PI/8);c.fill()}c.restore()}
+function kbTxt(c,s,x,y,sz,col,ang){c.save();c.translate(x,y);c.rotate(ang||0);c.font='900 '+sz+'px Impact,Arial Black,sans-serif';c.textAlign='center';c.lineWidth=sz/7;c.strokeStyle=col===KR?'#fff':KR;c.strokeText(s,0,0);c.fillStyle=col;c.fillText(s,0,0);c.restore()}
+function kbSpark(c,W,H,t,n){for(let i=0;i<n;i++){const x=(Math.sin(i*12.9+t*.7)*.5+.5)*W,y=(Math.cos(i*7.3+t*.9)*.5+.5)*H,r=4+Math.abs(Math.sin(t*3+i))*7;c.fillStyle=i%2?KY:'#fff';c.beginPath();c.moveTo(x,y-r);c.lineTo(x+r*.3,y-r*.3);c.lineTo(x+r,y);c.lineTo(x+r*.3,y+r*.3);c.lineTo(x,y+r);c.lineTo(x-r*.3,y+r*.3);c.lineTo(x-r,y);c.lineTo(x-r*.3,y-r*.3);c.fill()}}
+const KB_COL=['#d02020','#2a6fd8','#2aa84a','#f2f2f2','#222','#ff9f0a','#8a3ad8'];
+function kbDraw(c,W,H,sc,t,T){
+ if(sc==='intro'||sc==='ende'){kbBg(c,W,H,KY,KR);kbRays(c,W,H,T,'rgba(255,255,255,.18)','rgba(255,255,255,0)');
+  const p=1+Math.sin(T*5)*.06;c.save();c.translate(W/2,H*.3);c.scale(p,p);kbTxt(c,'ULTRA-MEGA-GIGA-',0,0,54,'#fff',-.04);kbTxt(c,'KLOBÜRSTE',0,62,86,KY,-.04);c.restore();
+  kbBrush(c,W/2,H*.52+Math.sin(T*3)*8,110,Math.sin(T*2)*.25,false,true);kbSpark(c,W,H,T,18);
+  if(sc==='intro')kbTxt(c,'JETZT BESTELLEN!!!',W/2,H*.94,38,'#fff',Math.sin(T*6)*.03);else{kbTxt(c,'NUR 9,99 €',W/2,H*.78,64,'#fff',Math.sin(T*4)*.05);kbTxt(c,'0800-KLOBÜRSTE',W/2,H*.93,34,KY)}return}
+ if(sc==='klo'){kbBg(c,W,H,'#bfe6ff','#e8f6ff');for(let i=0;i<10;i++)for(let j=0;j<6;j++){c.strokeStyle='#9ac';c.strokeRect(i*W/10,j*H/6,W/10,H/6)}c.fillStyle='#8ab';c.fillRect(0,H*.78,W,H*.22);
+  c.fillStyle='#fff';c.strokeStyle='#789';c.lineWidth=4;c.beginPath();c.ellipse(W*.66,H*.7,70,26,0,0,6.3);c.fill();c.stroke();c.fillRect(W*.66-40,H*.38,80,90);c.strokeRect(W*.66-40,H*.38,80,90);
+  const dirt=Math.max(0,1-t/20);c.fillStyle='rgba(110,70,20,'+dirt*.8+')';c.beginPath();c.ellipse(W*.66,H*.7,52,16,0,0,6.3);c.fill();
+  kbMan(c,W*.38,H*.5,1.7,T,{arm:-.5+Math.sin(T*9)*.5,ax:30});kbBrush(c,W*.38+66,H*.5+52,60,-1.1+Math.sin(T*9)*.4,false,false);
+  for(let i=0;i<14;i++){const x=W*.6+((i*37)%110),y=H*.7-((T*40+i*30)%200);c.strokeStyle='rgba(255,255,255,.9)';c.fillStyle='rgba(180,230,255,.5)';c.beginPath();c.arc(x,y,6+i%4*3,0,6.3);c.fill();c.stroke()}
+  kbSpark(c,W,H,T,Math.min(16,Math.floor(t*.8)));kbTxt(c,t>20?'GLÄNZT!':'SCHRUBB!',W*.5,H*.14,50,KY,-.05);return}
+ if(sc==='paste'){kbBg(c,W,H,'#fff3a0','#ffb347');kbMan(c,W*.45,H*.52,1.8,T,{arm:-.9,ax:20});kbBrush(c,W*.45+54,H*.52+20,70,-.2,t>8,t>40);
+  c.save();c.translate(W*.72,H*.28);c.rotate(-.5);c.fillStyle='#e03030';c.fillRect(-44,-18,88,36);c.fillStyle='#fff';c.font='bold 13px sans-serif';c.textAlign='center';c.fillText('ZAHNPASTA',0,-2);c.fillStyle='#5a3410';c.fillText('BRAUN',0,13);c.restore();
+  if(t%12<6){c.fillStyle='#5a3410';c.fillRect(W*.72-120,H*.28+14+Math.min(40,(t%12)*14),9,(t%12)*14*.3)}
+  kbTxt(c,'BRAUNE ZAHNPASTA!',W/2,H*.12,44,KR,.02);kbTxt(c,'SCHMECKT NACH ABENTEUER',W/2,H*.93,28,KR);return}
+ if(sc==='zahn'){kbBg(c,W,H,'#ff6a5a','#ffd23a');kbRays(c,W,H,T*.5,'rgba(255,255,255,.14)','rgba(255,255,255,0)');
+  c.save();c.translate(W/2,H*.55);c.fillStyle='#e8b58a';c.beginPath();c.arc(0,0,120,0,6.3);c.fill();c.fillStyle='#222';c.beginPath();c.arc(-40,-30,9,0,6.3);c.arc(40,-30,9,0,6.3);c.fill();
+  c.fillStyle='#7a1a1a';c.beginPath();c.ellipse(0,46,64,32,0,0,6.3);c.fill();c.fillStyle='#fff';for(let i=-4;i<=4;i++)c.fillRect(i*13-6,28,12,16);
+  const bx=Math.sin(T*10)*34;kbBrush(c,bx+30,60,140,1.2,true,false);
+  for(let i=0;i<10;i++){const a=i*.7+T*2;c.fillStyle=i%2?'#7a4a1a':'#fff';c.beginPath();c.arc(Math.cos(a)*70,70+Math.sin(a*1.3)*20-((T*30+i*10)%40),5+i%3*3,0,6.3);c.fill()}c.restore();
+  kbTxt(c,['MMMH!','SCHRUBB!','SAUBER!','JUHU!'][Math.floor(T/2)%4],W*.2,H*.2,56,'#fff',-.1);kbTxt(c,'ZÄHNE WIE NEU',W/2,H*.95,34,'#fff');return}
+ if(sc==='leine'){kbBg(c,W,H,'#1a0a3a','#ff1a1a');kbRays(c,W,H,T,'rgba(255,214,10,.25)','rgba(255,214,10,0)');
+  const p=Math.min(1,t/30);kbMan(c,W*.38,H*.52,1.7,T,{arm:-.4,ax:20});
+  c.save();c.translate(W*.38+60,H*.5+30);c.rotate(-.5-p*.4);c.globalAlpha=1-p*.9;kbBrush(c,0,0,120,0,false,true);c.restore();
+  c.strokeStyle=KY;c.lineWidth=7;c.shadowColor=KY;c.shadowBlur=20;c.globalAlpha=Math.min(1,p*1.4);c.beginPath();c.moveTo(W*.38+60,H*.5+36);c.bezierCurveTo(W*.5,H*.8,W*.6,H*.85,W*.7,H*.72);c.stroke();c.globalAlpha=1;c.shadowBlur=0;
+  if(t>34)kbDog(c,W*.78,H*.72,1.4,T,true);kbSpark(c,W,H,T,24);kbTxt(c,p<1?'WUNDER!':'HUNDELEINE!',W/2,H*.13,56,KY,Math.sin(T*3)*.05);return}
+ if(sc==='bahn'){kbBg(c,W,H,'#7ec8ff','#d8f0ff');c.fillStyle='#ffd23a';c.beginPath();c.arc(W*.85,H*.18,40,0,6.3);c.fill();c.fillStyle='#3a8a3a';c.fillRect(0,H*.36,W,H*.1);
+  c.fillStyle='#444';c.fillRect(0,H*.46,W,H*.54);const off=(T*160)%80;c.fillStyle='#fff';for(let k=0;k<12;k++){c.fillRect(k*80-off,H*.68,44,7);c.fillRect(k*80-off,H*.9,44,7)}
+  c.fillStyle='#0a6a2a';c.fillRect(W*.05,H*.14,150,52);c.fillStyle='#fff';c.font='bold 22px sans-serif';c.textAlign='center';c.fillText('A9  Autobahn',W*.05+75,H*.14+34);c.fillStyle='#777';c.fillRect(W*.05+70,H*.14+52,10,70);
+  const n=Math.min(14,5+Math.floor(t/4));for(let i=0;i<n;i++){const row=i%3,col=Math.floor(i/3);kbCar(c,W*.1+col*95+row*14,H*.6+row*H*.14,.95+row*.12,KB_COL[(i*3)%7],(Math.floor(T*2+i)%3)===0,T+i)}
+  kbMan(c,W*.64,H*.52,1.3,T,{walk:1,arm:-.3,ax:24});c.strokeStyle=KY;c.lineWidth=4;c.beginPath();c.moveTo(W*.64+34,H*.52+30);c.quadraticCurveTo(W*.7,H*.8,W*.76,H*.7);c.stroke();kbDog(c,W*.8,H*.72,1.1,T,true);
+  kbTxt(c,['HUP HUP!','HUUUP!','TÜÜT!'][Math.floor(T*1.3)%3],W*.45,H*.1,46,KR,Math.sin(T*8)*.05);return}}
+/* ---- Stimme ---- */
+function kbVoice(){try{const v=(speechSynthesis.getVoices()||[]).filter(x=>/^de/i.test(x.lang));if(!v.length)return null;const sc=x=>(/anna|petra|helena|katja|marlene|vicki|markus|yannick|viktor/i.test(x.name)?4:0)+(/premium|enhanced|neural|natural|online/i.test(x.name)?3:0)+(/google/i.test(x.name)?2:0)+(x.localService?0:1)+(/de-DE/i.test(x.lang)?1:0);return v.sort((a,b)=>sc(b)-sc(a))[0]}catch(e){return null}}
+function kbSpeak(txt,end){try{if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==='undefined'){end();return}const u=new SpeechSynthesisUtterance(txt);u.lang='de-DE';const v=kbVoice();if(v)u.voice=v;u.rate=.97;u.pitch=1;u.volume=1;let d=false;const f=()=>{if(!d){d=true;end()}};u.onend=f;u.onerror=f;setTimeout(f,16000);speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){end()}}
+function kbHonk(){try{const c=vcCtx();if(c.state==='suspended')c.resume();const t=c.currentTime,g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.06,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.35);g.connect(c.destination);[400,500].forEach(f=>{const o=c.createOscillator();o.type='square';o.frequency.value=f*(.95+Math.random()*.1);o.connect(g);o.start(t);o.stop(t+.36)})}catch(e){}}
+function kbAd(done){try{const c0=vcCtx();if(c0.state==='suspended')c0.resume()}catch(e){}
+ let d=document.getElementById('kbfx');if(d)d.remove();d=document.createElement('div');d.id='kbfx';d.style.cssText='position:fixed;inset:0;z-index:100012;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Impact,Arial Black,sans-serif;color:#fff';
+ d.innerHTML='<div style="width:min(100vw,calc(100vh*1.7));position:relative"><canvas id="kbc" width="800" height="450" style="width:100%;display:block;border:4px solid '+KR+';box-sizing:border-box"></canvas><div id="kbsub" style="position:absolute;left:0;right:0;bottom:8px;padding:6px 14px;text-align:center;font-size:clamp(15px,2.9vw,26px);font-weight:900;line-height:1.2;color:'+KY+';-webkit-text-stroke:1.2px #b00;text-shadow:0 2px 0 #000,0 0 8px #000"></div></div>'
+  +'<div style="width:min(80vw,420px);height:8px;background:#333;border-radius:4px;margin-top:10px;overflow:hidden"><i id="kbp" style="display:block;height:100%;width:0;background:'+KR+'"></i></div><div id="kbi" style="font:14px -apple-system,sans-serif;opacity:.8;margin-top:6px"></div><button id="kbx" style="margin-top:10px;padding:7px 14px;border:0;border-radius:12px;background:#3a3d49;color:#fff;font:13px -apple-system,sans-serif">Abbrechen (keine Münzen)</button>';
+ document.body.appendChild(d);const cv=d.querySelector('#kbc'),c=cv.getContext('2d'),sub=d.querySelector('#kbsub'),bar=d.querySelector('#kbp'),inf=d.querySelector('#kbi');
+ const N=KB_L.length,TOT=N*KB_SLOT;let fin=false,t0=Date.now(),idx=-1,idxT=0,spoken=true,raf=0,lastHonk=0;const sceneT0={};
+ const stop=()=>{fin=true;cancelAnimationFrame(raf);clearInterval(iv);try{speechSynthesis.cancel()}catch(e){}try{d.remove()}catch(e){}};
+ d.querySelector('#kbx').onclick=stop;
+ const reward=()=>{if(fin)return;stop();try{cxAdd(KB_REWARD)}catch(e){}try{accSave(true)}catch(e){}try{sfx('jackpot')}catch(e){}toast('📺 Danke fürs Zuschauen! +'+KB_REWARD.toLocaleString('de-DE')+' 🪙');try{done&&done()}catch(e){}};
+ const iv=setInterval(()=>{if(fin)return;const el=(Date.now()-t0)/1000;bar.style.width=Math.min(100,el/TOT*100)+'%';const left=Math.max(0,Math.ceil(TOT-el));inf.textContent='Werbung · noch '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' · nicht überspringbar · +'+KB_REWARD.toLocaleString('de-DE')+' 🪙';
+  const want=Math.min(N-1,Math.floor(el/KB_SLOT));if(want>idx&&(spoken||el>(idx+1)*KB_SLOT+6)){idx++;idxT=Date.now();const L=KB_L[idx];if(!sceneT0[L[0]])sceneT0[L[0]]=Date.now();sub.textContent=L[1];spoken=false;kbSpeak(L[1],()=>{spoken=true})}
+  if(el>=TOT&&idx>=N-1&&spoken)reward()},200);
+ const frame=()=>{if(fin)return;const el=(Date.now()-t0)/1000,L=KB_L[Math.max(0,idx)],sc=L[0],t=(Date.now()-(sceneT0[sc]||Date.now()))/1000;try{kbDraw(c,800,450,sc,t,el)}catch(e){console.error(e)}
+  if(sc==='bahn'&&Date.now()-lastHonk>1100+Math.random()*900){lastHonk=Date.now();kbHonk()}raf=requestAnimationFrame(frame)};frame()}
+/* Reiter „Werbung“ ergänzen */
+{const _t=adTabHTML;adTabHTML=function(){return _t.apply(this,arguments).replace('<div style="opacity:.6;font-size:12px">Bisher angesehen','<div style="margin:18px 0 6px;padding:12px;border:3px solid '+KR+';border-radius:16px;background:linear-gradient(135deg,'+KY+'33,'+KR+'33)"><div style="font-size:30px">🧻🪥🐕</div><b style="font-size:18px;color:'+KY+'">ULTRA-MEGA-GIGA-KLOBÜRSTE</b><div style="font-size:13px;opacity:.85;margin:6px 0">Die 10-Minuten-Werbung mit Stimme und Untertiteln. Nicht überspringbar.</div><button class="pill" id="kbgo" style="background:'+KR+';color:#fff;font-weight:800;font-size:16px;padding:12px 22px">▶ Ansehen · +'+KB_REWARD.toLocaleString('de-DE')+' 🪙</button></div><div style="opacity:.6;font-size:12px">Bisher angesehen')}}
+{const _s=shopUI;shopUI=function(){const r=_s.apply(this,arguments);try{const g=document.getElementById('kbgo');if(g)g.onclick=()=>kbAd(()=>shopUI('ads'))}catch(e){}return r}}
 menuStart();
 requestAnimationFrame(frame);
 </script></body></html>

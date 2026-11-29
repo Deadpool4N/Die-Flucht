@@ -8757,6 +8757,74 @@ function dfMenuRows(){const box=$('box');if(!box||!box.querySelector||!box.query
  sg.insertAdjacentHTML('afterend',html);
  const q=i=>box.querySelector('#'+i);if(q('mgdb'))q('mgdb').onclick=()=>{const g=mgDailyClaim();if(g){try{sfx('good')}catch(e){}try{toast('🎁 +'+g+' 🪙 · Serie: '+mgDaily().streak+' Tag(e)')}catch(e){}const w=box.querySelector('#mgdaily');if(w)w.remove()}};q('fropen').onclick=()=>frOpen();q('phopen').onclick=()=>phPanel(true);q('mgopen').onclick=()=>mgMenu();q('dfrow_ad').onclick=()=>{try{CXTAB.tab='ads';shopUI('ads')}catch(e){}}}
 {const _m=menuStart;menuStart=function(){const r=_m.apply(this,arguments);try{dfMenuRows()}catch(e){console.error(e)}return r}}
+/* ===== Block 209: Gruppen-Hub (immer erreichbar, auch im Spiel): Freunde einladen, Gruppenanruf, Gruppenchat, Einzelchat ===== */
+const CHAT={g:[],dm:{},unread:{},cur:'g'};
+const chKey=n=>phLc(n);
+function chPush(key,m){const a=key==='g'?CHAT.g:(CHAT.dm[key]=CHAT.dm[key]||[]);a.push(m);if(a.length>80)a.shift()}
+function chUnreadN(){return Object.values(CHAT.unread).reduce((a,b)=>a+b,0)}
+const chText=t=>String(t==null?'':t).replace(/[\u0000-\u001f]/g,' ').trim().slice(0,200);
+/* Senden */
+function gChatSend(text){text=chText(text);if(!text||!GP.g)return;const me=phMe();chPush('g',{f:me,t:text,ts:Date.now(),me:1});
+ gMem().forEach(n=>{if(phLc(n)!==phLc(me))gSend(n,{t:'gmsg',gid:GP.g.id,from:me,text})});ghLog()}
+function dmSend(n,text){text=chText(text);if(!text)return;const me=phMe();chPush(chKey(n),{f:me,t:text,ts:Date.now(),me:1});gSend(n,{t:'dm',from:me,text});ghLog()}
+/* Empfangen */
+{const _d=phData;phData=function(c,d){try{if(d&&typeof d.t==='string'&&(d.t==='gmsg'||d.t==='dm')){const from=cxClean(d.from||''),text=chText(d.text);if(from.length<2||phLc(from)===phLc(phMe())||!text)return;
+  if(d.t==='gmsg'){if(!GP.g||d.gid!==GP.g.id||!gMem().some(x=>phLc(x)===phLc(from)))return;chPush('g',{f:from,t:text,ts:Date.now()});if(!(GH.open&&CHAT.cur==='g'))CHAT.unread.g=(CHAT.unread.g||0)+1}
+  else{if(!frIs(from))return;chPush(chKey(from),{f:from,t:text,ts:Date.now()});if(!(GH.open&&CHAT.cur===chKey(from)))CHAT.unread[chKey(from)]=(CHAT.unread[chKey(from)]||0)+1}
+  try{sfx('good')}catch(e){}
+  if(!(GH.open&&CHAT.cur===(d.t==='gmsg'?'g':chKey(from)))&&!phDnd())gCard('cm_'+(d.t==='gmsg'?'g':chKey(from)),'💬 <b>'+vcEsc(from)+'</b>'+(d.t==='gmsg'?' <small style="opacity:.6">(Gruppe)</small>':'')+': '+vcEsc(text.slice(0,70)),[['Antworten',()=>ghOpen(d.t==='gmsg'?'g':chKey(from)),'#0a84ff'],['OK',()=>{}]],6000);
+  ghBadge();ghLog();return}}catch(e){console.error('chat',e)}return _d.apply(this,arguments)}}
+/* Gruppenanruf: ruft alle Gruppenmitglieder an (Mikrofon-Gespräch) */
+async function gCall(){if(!GP.g){toast('Du bist in keiner Gruppe.','err');return}const others=gMem().filter(n=>phLc(n)!==phLc(phMe()));if(!others.length){toast('Lade erst Freunde in die Gruppe ein.','err');return}
+ if(PH.s&&!PH.s.host){toast('Du bist schon in einem Anruf.','err');return}
+ toast('📞 Gruppenanruf – rufe '+others.length+' an …');for(const n of others){try{await phCallFriend(n)}catch(e){}await new Promise(r=>setTimeout(r,350))}try{phPanel(true)}catch(e){}}
+/* Oberfläche */
+const GH={open:false};
+function ghBadge(){let b=document.getElementById('ghbtn');const need=!!GP.g||chUnreadN()>0;
+ if(!need){if(b)b.style.display='none';return}
+ if(!b){b=document.createElement('button');b.id='ghbtn';b.style.cssText='position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:100003;width:46px;height:46px;border-radius:50%;border:0;background:rgba(10,132,255,.92);color:#fff;font-size:22px;padding:0;box-shadow:0 4px 14px rgba(0,0,0,.5)';b.onclick=()=>ghOpen();document.body.appendChild(b)}
+ const n=chUnreadN();b.style.display='block';b.innerHTML='👥'+(n?'<span style="position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#ff3b30;font-size:12px;line-height:18px;font-weight:700">'+n+'</span>':'')}
+function ghOpen(cur){if(cur)CHAT.cur=cur;GH.open=true;GHSIG='';if(CHAT.cur!=='g'&&!frIs(CHAT.cur)&&!(GP.g&&gMem().some(x=>phLc(x)===CHAT.cur)))CHAT.cur='g';if(!GP.g&&CHAT.cur==='g'){const k=Object.keys(CHAT.dm)[0];if(k)CHAT.cur=k}
+ let d=document.getElementById('ghub');if(!d){d=document.createElement('div');d.id='ghub';d.style.cssText='position:fixed;inset:0;z-index:100012;background:#12141c;color:#fff;font-family:-apple-system,system-ui,sans-serif;display:flex;flex-direction:column;padding:12px;padding-top:calc(env(safe-area-inset-top,0px) + 12px);box-sizing:border-box';document.body.appendChild(d)}
+ CHAT.unread[CHAT.cur]=0;ghBadge();ghRender(true)}
+function ghClose(){GH.open=false;const d=document.getElementById('ghub');if(d)d.remove()}
+function ghLogHTML(cur){const log=cur==='g'?CHAT.g:(CHAT.dm[cur]||[]);return log.length?log.map(m=>'<div style="margin:5px 0;text-align:'+(m.me?'right':'left')+'"><span style="display:inline-block;max-width:85%;padding:6px 10px;border-radius:14px;background:'+(m.me?'#0a84ff':'#2f3340')+';text-align:left;word-break:break-word">'+(m.me?'':'<b style="font-size:12px;opacity:.75">'+vcEsc(m.f)+'</b><br>')+vcEsc(m.t)+'</span></div>').join(''):'<div style="opacity:.5;font-size:13px;margin-top:8px">'+(cur==='g'?'Noch keine Nachrichten in der Gruppe.':'Noch keine Nachrichten mit '+vcEsc(cur)+'.')+'</div>'}
+function ghLog(){const lg=document.getElementById('ghlog');if(!lg||!GH.open){return}CHAT.unread[CHAT.cur]=0;lg.innerHTML=ghLogHTML(CHAT.cur);lg.scrollTop=lg.scrollHeight;ghBadge()}
+function ghRender(force){const d=document.getElementById('ghub');if(!d||!GH.open)return;const me=phMe(),cur=CHAT.cur;CHAT.unread[cur]=0;ghBadge();
+ const keepIn=(d.querySelector('#ghin')||{}).value||'',hadFocus=document.activeElement&&document.activeElement.id==='ghin';
+ const btn=(id,t,col,sty)=>'<button id="'+id+'" style="border:0;border-radius:12px;background:'+col+';color:#fff;font-size:14px;font-weight:600;padding:9px 12px;'+(sty||'')+'">'+t+'</button>';
+ const mem=GP.g?gMem():[];const others=mem.filter(n=>phLc(n)!==phLc(me));
+ const people=[];others.forEach(n=>people.push(n));phFr().forEach(n=>{if(!people.some(x=>phLc(x)===phLc(n)))people.push(n)});Object.keys(CHAT.dm).forEach(k=>{if(!people.some(x=>phLc(x)===k)&&frIs(k))people.push(k)});
+ const tab=(k,t)=>'<button data-gt="'+vcEsc(k)+'" style="flex:none;padding:8px 12px;border:0;border-radius:12px;background:'+(cur===k?'#0a84ff':'#2a2d38')+';color:#fff;font-size:14px;font-weight:600;position:relative">'+t+(CHAT.unread[k]?' <b style="background:#ff3b30;border-radius:8px;padding:0 5px;font-size:12px">'+CHAT.unread[k]+'</b>':'')+'</button>';
+ let h='<div style="width:min(100%,520px);margin:0 auto;display:flex;flex-direction:column;flex:1;min-height:0"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:22px">👥 Gruppe &amp; Chat</b>'+btn('ghx','Schließen','#3a3d49')+'</div>';
+ if(GP.g){h+='<div style="background:#1f2230;border-radius:14px;padding:8px 10px;margin-bottom:8px"><div style="font-size:12px;opacity:.6;margin-bottom:4px">Gruppe ('+mem.length+'/8)</div>'+mem.map(n=>{const you=phLc(n)===phLc(me);return '<div style="display:flex;align-items:center;gap:8px;padding:3px 0">'+phAv(n,28,0)+'<span style="flex:1">'+vcEsc(n)+(you?' (du)':'')+(phLc(n)===phLc(GP.g.host)?' 👑':'')+'</span>'+(you?'':'<button data-gdm="'+vcEsc(n)+'" title="Einzeln schreiben" style="width:34px;height:34px;border-radius:50%;border:0;background:#3a3d49;font-size:16px;padding:0">💬</button>')+'</div>'}).join('')+'</div>';
+  h+='<div style="display:flex;gap:6px;margin-bottom:8px">'+btn('ghcall','📞 Gruppenanruf','#34c759','flex:1')+(gHost()?btn('ghmp','▶ Multiplayer','#30a14e','flex:1')+btn('ghio','▶ Insel Online','#30a14e','flex:1'):'')+btn('ghlv','Verlassen','#3a3d49')+'</div>';
+  if(PH.s)h+='<div style="font-size:12px;color:#30d158;margin:-2px 0 8px">📞 Du bist im Anruf ('+phMembers().length+' Personen)'+btn('ghhang','Auflegen','#ff3b30','margin-left:8px;padding:5px 10px;font-size:12px')+'</div>';
+  if(gHost()){const inv=phFr().filter(n=>!mem.some(x=>phLc(x)===phLc(n)));h+='<div style="font-size:13px;opacity:.7;margin-bottom:4px">📩 Freunde einladen</div>'+(inv.length?'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">'+inv.map(n=>'<button data-ginv="'+vcEsc(n)+'" style="padding:7px 12px;border:0;border-radius:14px;background:#2a2d38;color:#fff;font-size:14px">📩 '+vcEsc(n)+'<span style="font-size:11px;opacity:.7"> '+(PH.pres[phLc(n)]&&Date.now()-PH.pres[phLc(n)].t<30000?'●':'⚫')+'</span></button>').join('')+'</div>':'<div style="font-size:12px;opacity:.55;margin-bottom:8px">Alle deine Freunde sind schon in der Gruppe (oder du hast noch keine – füge im Freunde-Menü welche hinzu).</div>')}
+  else h+='<div style="font-size:12px;opacity:.55;margin-bottom:8px">Nur der Host (👑 '+vcEsc(GP.g.host)+') kann Freunde einladen.</div>'}
+ else h+='<div style="background:#1f2230;border-radius:14px;padding:10px;margin-bottom:8px"><div style="font-size:13px;opacity:.7;margin-bottom:6px">Du bist in keiner Gruppe.</div>'+btn('ghnew','Gruppe erstellen','#0a84ff','width:100%')+'</div>';
+ h+='<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px">'+(GP.g?tab('g','👥 Gruppe'):'')+people.map(n=>tab(chKey(n),'💬 '+vcEsc(n))).join('')+'</div>';
+
+ h+='<div id="ghlog" style="flex:1;min-height:120px;overflow:auto;background:#1a1c26;border-radius:14px;padding:8px 10px;margin-bottom:8px">'+ghLogHTML(cur)+'</div>';
+ h+='<div style="display:flex;gap:8px"><input id="ghin" maxlength="200" placeholder="'+(cur==='g'?'In die Gruppe schreiben …':'Nachricht an '+vcEsc(cur)+' …')+'" autocomplete="off" style="flex:1;min-width:0;padding:11px;border-radius:12px;background:#2a2d38;color:#fff;border:1px solid #444;font-size:16px" value="'+vcEsc(keepIn)+'">'+btn('ghsend','Senden','#0a84ff')+'</div></div>';
+ d.innerHTML=h;const q=i=>d.querySelector('#'+i);
+ q('ghx').onclick=ghClose;
+ d.querySelectorAll('[data-gt]').forEach(b=>b.onclick=()=>{CHAT.cur=b.getAttribute('data-gt');ghRender()});
+ d.querySelectorAll('[data-gdm]').forEach(b=>b.onclick=()=>{const n=b.getAttribute('data-gdm');if(!frIs(n)){toast('Einzeln schreiben geht nur mit Freunden – schick '+n+' eine Freundschaftsanfrage.','err');return}CHAT.cur=chKey(n);ghRender()});
+ d.querySelectorAll('[data-ginv]').forEach(b=>b.onclick=()=>gInvite(b.getAttribute('data-ginv')));
+ if(q('ghnew'))q('ghnew').onclick=()=>{gCreate();ghRender()};if(q('ghlv'))q('ghlv').onclick=()=>{gLeave(true);if(CHAT.cur==='g')CHAT.cur='g';ghRender();ghBadge()};
+ if(q('ghcall'))q('ghcall').onclick=()=>{gCall()};if(q('ghhang'))q('ghhang').onclick=()=>{try{phHangup()}catch(e){}ghRender()};
+ if(q('ghmp'))q('ghmp').onclick=()=>{ghClose();gStart('mp')};if(q('ghio'))q('ghio').onclick=()=>{ghClose();gStart('io')};
+ const send=()=>{const i=q('ghin');const v=i.value;if(!chText(v))return;if(cur==='g'){if(!GP.g){toast('Du bist in keiner Gruppe.','err');return}gChatSend(v)}else dmSend(cur,v);const j=d.querySelector('#ghin');if(j){j.value='';j.focus()}};
+ q('ghsend').onclick=send;q('ghin').onkeydown=e=>{if(e.key==='Enter')send()};
+ const lg=q('ghlog');if(lg)lg.scrollTop=lg.scrollHeight;if(hadFocus||force===true&&false){try{q('ghin').focus()}catch(e){}}}
+/* Knopf & Aktualisierung bei Gruppenänderungen */
+let GHSIG='';{const _r=phRender;phRender=function(){const r=_r.apply(this,arguments);try{ghBadge();if(GH.open){const sg=JSON.stringify([GP.g&&GP.g.mem,GP.g&&GP.g.host,!!PH.s,PH.s?PH.s.list.length:0,phFr()]);if(sg!==GHSIG){GHSIG=sg;ghRender()}}}catch(e){}return r}}
+setInterval(()=>{try{ghBadge()}catch(e){}},2000);
+/* Freunde-Menü: 💬 pro Freund + Gruppen-Schnellzugriff */
+{const _f=frDraw;frDraw=function(d){const r=_f.apply(this,arguments);try{d.querySelectorAll('[data-fcall]').forEach(b=>{if(b.parentNode.querySelector('[data-fchat]'))return;const n=b.getAttribute('data-fcall');const i=document.createElement('button');i.setAttribute('data-fchat',n);i.textContent='💬';i.title='Nachricht schreiben';i.style.cssText='width:38px;height:38px;border-radius:50%;border:0;background:#0a84ff;font-size:17px;padding:0';i.onclick=()=>{frClose();ghOpen(chKey(n))};b.parentNode.insertBefore(i,b)});
+  if(GP.g&&!d.querySelector('#frghub')){const w=d.firstElementChild;if(w)w.insertAdjacentHTML('beforeend','<div style="display:flex;gap:6px;margin-top:8px"><button id="frghub" style="flex:1;padding:10px;border:0;border-radius:12px;background:#0a84ff;color:#fff;font-size:14px;font-weight:600">💬 Gruppenchat</button><button id="frgcall" style="flex:1;padding:10px;border:0;border-radius:12px;background:#34c759;color:#fff;font-size:14px;font-weight:600">📞 Gruppenanruf</button></div>');d.querySelector('#frghub').onclick=()=>{frClose();ghOpen('g')};d.querySelector('#frgcall').onclick=()=>{frClose();gCall()}}}catch(e){console.error(e)}return r}}
+{const _m=menuStart;menuStart=function(){const r=_m.apply(this,arguments);try{ghBadge()}catch(e){}return r}}
 menuStart();
 requestAnimationFrame(frame);
 </script></body></html>

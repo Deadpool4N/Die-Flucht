@@ -4,7 +4,7 @@
 import dns from "node:dns/promises";
 import net from "node:net";
 
-const MAX_BYTES = 6 * 1024 * 1024;
+const MAX_BYTES = 3 * 1024 * 1024;
 const UA = "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
 
 function privateIp(ip) {
@@ -166,7 +166,7 @@ export default async function handler(req, res) {
   try {
     let r, method = req.method;
     for (let i = 0; i < 6; i++) {
-      r = await fetch(url.href, { method, body: method === "POST" ? body : undefined, redirect: "manual", signal: AbortSignal.timeout(8000), headers: { "user-agent": UA, "accept": "text/html,application/xhtml+xml,*/*;q=0.8", "accept-language": "de-DE,de;q=0.9,en;q=0.7", ...(method === "POST" ? { "content-type": "application/x-www-form-urlencoded" } : {}) } });
+      r = await fetch(url.href, { method, body: method === "POST" ? body : undefined, redirect: "manual", signal: AbortSignal.timeout(6000), headers: { "user-agent": UA, "accept": "text/html,application/xhtml+xml,*/*;q=0.8", "accept-language": "de-DE,de;q=0.9,en;q=0.7", ...(method === "POST" ? { "content-type": "application/x-www-form-urlencoded" } : {}) } });
       if (r.status >= 300 && r.status < 400 && r.headers.get("location")) {
         const nu = await safeUrl(new URL(r.headers.get("location"), url).href);
         if (!nu) return send(res, 400, "text/html; charset=utf-8", page("Weiterleitung blockiert", "Das Ziel darf nicht geöffnet werden."));
@@ -180,6 +180,11 @@ export default async function handler(req, res) {
     if (/text\/html|application\/xhtml/i.test(ct)) {
       let charset = (/charset=([\w-]+)/i.exec(ct) || [])[1] || (/<meta[^>]+charset=["']?([\w-]+)/i.exec(buf.subarray(0, 4096).toString("latin1")) || [])[1] || "utf-8";
       let txt; try { txt = new TextDecoder(charset).decode(buf); } catch { txt = buf.toString("utf8"); }
+      const vis = txt.replace(/<script\b[\s\S]*?<\/script\s*>/gi, "").replace(/<style\b[\s\S]*?<\/style\s*>/gi, "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+      if (vis.length < 200 && /<script\b/i.test(txt)) {          // fast nur Skripte → ohne JavaScript leer: sofort Hinweis statt endlos laden
+        const link = esc(url.href);
+        return send(res, 200, "text/html; charset=utf-8", `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:system-ui;text-align:center;padding:40px 20px;color:#202124"><div style="font-size:54px">⚡</div><h2>Diese Seite braucht JavaScript</h2><p style="color:#5f6368">Sie funktioniert nur in einem richtigen Browser.</p><p><a target="_blank" rel="noopener" href="${link}" style="display:inline-block;background:#4285f4;color:#fff;text-decoration:none;font-weight:700;padding:14px 26px;border-radius:18px">Extern öffnen ↗</a></p>`);
+      }
       return send(res, r.status === 404 ? 404 : 200, "text/html; charset=utf-8", rewrite(txt, url.href));
     }
     return send(res, 200, ct, buf);

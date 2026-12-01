@@ -8825,6 +8825,22 @@ setInterval(()=>{try{ghBadge()}catch(e){}},2000);
 {const _f=frDraw;frDraw=function(d){const r=_f.apply(this,arguments);try{d.querySelectorAll('[data-fcall]').forEach(b=>{if(b.parentNode.querySelector('[data-fchat]'))return;const n=b.getAttribute('data-fcall');const i=document.createElement('button');i.setAttribute('data-fchat',n);i.textContent='💬';i.title='Nachricht schreiben';i.style.cssText='width:38px;height:38px;border-radius:50%;border:0;background:#0a84ff;font-size:17px;padding:0';i.onclick=()=>{frClose();ghOpen(chKey(n))};b.parentNode.insertBefore(i,b)});
   if(GP.g&&!d.querySelector('#frghub')){const w=d.firstElementChild;if(w)w.insertAdjacentHTML('beforeend','<div style="display:flex;gap:6px;margin-top:8px"><button id="frghub" style="flex:1;padding:10px;border:0;border-radius:12px;background:#0a84ff;color:#fff;font-size:14px;font-weight:600">💬 Gruppenchat</button><button id="frgcall" style="flex:1;padding:10px;border:0;border-radius:12px;background:#34c759;color:#fff;font-size:14px;font-weight:600">📞 Gruppenanruf</button></div>');d.querySelector('#frghub').onclick=()=>{frClose();ghOpen('g')};d.querySelector('#frgcall').onclick=()=>{frClose();gCall()}}}catch(e){console.error(e)}return r}}
 {const _m=menuStart;menuStart=function(){const r=_m.apply(this,arguments);try{ghBadge()}catch(e){}return r}}
+/* ===== Block 210: GIG (1.000.000 🪙) deutlich seltener – erst möglich, wenn man dafür genug eingezahlt hat ===== */
+try{ACCK.push('dfWhG')}catch(e){}
+const GIGWIN=100,GIGPAY=1000000-GIGWIN;                 /* beim GIG soll man nur ca. +100 🪙 Gewinn gegenüber dem Eingezahlten haben */
+const gigNeed=()=>Math.ceil(GIGPAY/Math.max(1,WHP.price));      /* nötige Drehungen seit dem letzten GIG (3000 🪙 → 334) */
+function gigN(){try{return +localStorage.getItem('dfWhG')||0}catch(e){return 0}}
+function gigSet(n){try{localStorage.setItem('dfWhG',String(n))}catch(e){}}
+{const _r=whRoll;whRoll=function(){const forced=WHFORCE&&WHPR[WHFORCE]&&whAdmin();const garDue=jpN()>=WHGAR;let k=_r.apply(this,arguments);
+  if(forced){if(k==='jp')gigSet(0);return k}
+  const n=gigN()+1;
+  if(k==='jp'){
+   if(garDue)k='eK';                                    /* die 1000-Drehungen-Garantie gibt nur noch das Galaxy-Ei, nie das GIG */
+   else if(n<gigNeed()){let t=0;do{k=_r.apply(this,[])}while(k==='jp'&&++t<30);if(k==='jp')k='c1';jpSetN(k==='eK'?0:jpN())}}
+  if(k==='jp'){gigSet(0);return k}
+  gigSet(n);return k}}
+{const _w=wheelUI;wheelUI=function(){const r=_w.apply(this,arguments);try{const go=document.getElementById('whgo');
+  if(go&&!document.getElementById('whgig')){const n=gigN(),need=gigNeed();go.parentNode.insertAdjacentHTML('afterend','<div class="foot" id="whgig" style="margin-top:8px">🎰 GIG ist extrem selten: Es kann erst fallen, wenn du seit dem letzten GIG mindestens <b>'+need+' Drehungen</b> ('+(need*WHP.price).toLocaleString('de-DE')+' 🪙) eingezahlt hast – dann bleibt dir beim GIG nur etwa +'+GIGWIN+' 🪙 Gewinn. Stand <b>'+Math.min(n,need)+' / '+need+'</b></div>')}}catch(e){}return r}}
 menuStart();
 requestAnimationFrame(frame);
 </script></body></html>

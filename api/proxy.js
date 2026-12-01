@@ -76,11 +76,77 @@ function rewrite(html, base) {
 const send = (res, code, type, body) => { res.statusCode = code; res.setHeader("content-type", type); res.end(body); };
 const page = (title, msg) => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:system-ui;padding:24px;color:#202124"><h2>${esc(title)}</h2><p>${esc(msg)}</p>`;
 
+
+// ===== Suche: holt Ergebnislisten von Suchmaschinen-Seiten (ohne JavaScript) und gibt sie als JSON zurück =====
+const strip = (h) => String(h || "").replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ").replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/\s+/g, " ").trim();
+function bingUrl(h) {                                  // Bing verpackt Links manchmal: bing.com/ck/a?...&u=a1<base64>
+  try {
+    const u = new URL(h.replace(/&amp;/g, "&"));
+    if (/bing\.com$/.test(u.hostname) && u.pathname.startsWith("/ck/a")) {
+      const p = u.searchParams.get("u") || "";
+      if (p.startsWith("a1")) { const d = Buffer.from(p.slice(2).replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"); if (/^https?:\/\//.test(d)) return d; }
+      return null;
+    }
+    return u.href;
+  } catch { return null; }
+}
+function parseBing(html) {
+  const out = [];
+  for (const m of html.matchAll(/<li\b[^>]*class="[^"]*\bb_algo\b[^"]*"[^>]*>([\s\S]*?)<\/li>/gi)) {
+    const a = /<h2[^>]*>\s*<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i.exec(m[1]); if (!a) continue;
+    const u = bingUrl(a[1]); if (!u) continue;
+    const d = /<p\b[^>]*>([\s\S]*?)<\/p>/i.exec(m[1]);
+    out.push({ t: strip(a[2]), u, d: strip(d && d[1]).slice(0, 300) });
+  }
+  return out;
+}
+function parseMojeek(html) {
+  const out = [];
+  for (const m of html.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)) {
+    const a = /<a\b[^>]*class="[^"]*\btitle\b[^"]*"[^>]*href="(https?:[^"]+)"[^>]*>([\s\S]*?)<\/a>/i.exec(m[1]) || /<a\b[^>]*href="(https?:[^"]+)"[^>]*class="[^"]*\btitle\b[^"]*"[^>]*>([\s\S]*?)<\/a>/i.exec(m[1]); if (!a) continue;
+    const d = /<p\b[^>]*class="[^"]*\bs\b[^"]*"[^>]*>([\s\S]*?)<\/p>/i.exec(m[1]);
+    out.push({ t: strip(a[2]), u: a[1].replace(/&amp;/g, "&"), d: strip(d && d[1]).slice(0, 300) });
+  }
+  return out;
+}
+function parseDdg(html) {
+  const out = [];
+  for (const m of html.matchAll(/<a\b[^>]*class="[^"]*result__a[^"]*"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>([\s\S]*?)(?=<a\b[^>]*class="[^"]*result__a|$)/gi)) {
+    let u = m[1].replace(/&amp;/g, "&"); const g = /[?&]uddg=([^&]+)/.exec(u); if (g) u = decodeURIComponent(g[1]); if (u.startsWith("//")) u = "https:" + u; if (!/^https?:/.test(u)) continue;
+    const d = /class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/(a|td|div)>/i.exec(m[3]);
+    out.push({ t: strip(m[2]), u, d: strip(d && d[1]).slice(0, 300) });
+  }
+  return out;
+}
+const ENGINES = [
+  ["Bing", (q) => "https://www.bing.com/search?q=" + encodeURIComponent(q) + "&setlang=de&cc=DE&count=15", parseBing],
+  ["Mojeek", (q) => "https://www.mojeek.com/search?q=" + encodeURIComponent(q) + "&lb=de", parseMojeek],
+  ["DuckDuckGo", (q) => "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(q) + "&kl=de-de", parseDdg],
+];
+async function webSearch(q) {
+  const tried = [];
+  for (const [name, mk, parse] of ENGINES) {
+    try {
+      const r = await fetch(mk(q), { signal: AbortSignal.timeout(8000), redirect: "follow", headers: { "user-agent": UA, "accept": "text/html,*/*;q=0.8", "accept-language": "de-DE,de;q=0.9,en;q=0.6" } });
+      const html = await r.text();
+      const res = parse(html).filter((x) => x.t && x.u).slice(0, 15);
+      tried.push(name + ":" + r.status + ":" + res.length);
+      if (res.length) return { src: name, results: res, tried };
+    } catch (e) { tried.push(name + ":" + (e && e.name || "err")); }
+  }
+  return { src: "", results: [], tried };
+}
+
 export default async function handler(req, res) {
   res.setHeader("cache-control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Content-Security-Policy", "sandbox allow-forms allow-popups");   // ohne Skripte, eigene (leere) Herkunft → kann nichts aus dem Spiel auslesen
   const q = req.query || {};
+  if (q.s) {
+    const ref0 = req.headers.referer || req.headers.origin || "";
+    if (ref0 && req.headers.host && !ref0.includes(req.headers.host)) return send(res, 403, "application/json", "{}");
+    return send(res, 200, "application/json; charset=utf-8", JSON.stringify(await webSearch(String(q.s).slice(0, 200))));
+  }
   if (q.ping) return send(res, 200, "text/plain", "ok");
   if (req.method !== "GET" && req.method !== "POST") { res.statusCode = 405; return res.end(); }
   const ref = req.headers.referer || req.headers.origin || "";

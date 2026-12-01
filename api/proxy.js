@@ -123,29 +123,32 @@ const ENGINES = [
   ["Mojeek", (q) => "https://www.mojeek.com/search?q=" + encodeURIComponent(q) + "&lb=de", parseMojeek],
   ["DuckDuckGo", (q) => "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(q) + "&kl=de-de", parseDdg],
 ];
-async function webSearch(q) {
+async function webSearch(q) {                              // alle Suchmaschinen gleichzeitig fragen, die erste mit Treffern (in Reihenfolge) gewinnt
   const tried = [];
-  for (const [name, mk, parse] of ENGINES) {
+  const jobs = ENGINES.map(async ([name, mk, parse]) => {
     try {
-      const r = await fetch(mk(q), { signal: AbortSignal.timeout(8000), redirect: "follow", headers: { "user-agent": UA, "accept": "text/html,*/*;q=0.8", "accept-language": "de-DE,de;q=0.9,en;q=0.6" } });
+      const r = await fetch(mk(q), { signal: AbortSignal.timeout(5000), redirect: "follow", headers: { "user-agent": UA, "accept": "text/html,*/*;q=0.8", "accept-language": "de-DE,de;q=0.9,en;q=0.6" } });
       const html = await r.text();
       const res = parse(html).filter((x) => x.t && x.u).slice(0, 15);
       tried.push(name + ":" + r.status + ":" + res.length);
-      if (res.length) return { src: name, results: res, tried };
-    } catch (e) { tried.push(name + ":" + (e && e.name || "err")); }
-  }
+      return { src: name, results: res };
+    } catch (e) { tried.push(name + ":" + (e && e.name || "err")); return { src: name, results: [] }; }
+  });
+  for (const j of jobs) { const r = await j; if (r.results.length) return { ...r, tried }; }
   return { src: "", results: [], tried };
 }
 
 export default async function handler(req, res) {
-  res.setHeader("cache-control", "no-store");
+  res.setHeader("cache-control", "no-store");   // (Suchergebnisse unten setzen eigenes kurzes Caching)
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Content-Security-Policy", "sandbox allow-forms allow-popups");   // ohne Skripte, eigene (leere) Herkunft → kann nichts aus dem Spiel auslesen
   const q = req.query || {};
   if (q.s) {
     const ref0 = req.headers.referer || req.headers.origin || "";
     if (ref0 && req.headers.host && !ref0.includes(req.headers.host)) return send(res, 403, "application/json", "{}");
-    return send(res, 200, "application/json; charset=utf-8", JSON.stringify(await webSearch(String(q.s).slice(0, 200))));
+    const out = await webSearch(String(q.s).slice(0, 200));
+    if (out.results.length) res.setHeader("cache-control", "public, s-maxage=300");
+    return send(res, 200, "application/json; charset=utf-8", JSON.stringify(out));
   }
   if (q.ping) return send(res, 200, "text/plain", "ok");
   if (req.method !== "GET" && req.method !== "POST") { res.statusCode = 405; return res.end(); }

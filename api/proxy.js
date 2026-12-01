@@ -69,6 +69,7 @@ function rewrite(html, base) {
   html = html.replace(/<link\b([^>]*?)\bhref\s*=\s*("([^"]*)"|'([^']*)')/gi, (m, pre, q, a, b) => {
     const t = abs((a ?? b ?? "").replace(/&amp;/g, "&"), base); return t ? `<link${pre}href="${esc(t)}"` : m;
   });
+  html = html.replace(/<img\b/gi, '<img loading="lazy" decoding="async"');
   html = html.replace(/\bsrcset\s*=\s*("[^"]*"|'[^']*')/gi, "");
   const head = `<meta name="referrer" content="no-referrer"><base target="_self">`;
   return /<head\b[^>]*>/i.test(html) ? html.replace(/<head\b[^>]*>/i, (m) => m + head) : head + html;
@@ -165,7 +166,7 @@ export default async function handler(req, res) {
   try {
     let r, method = req.method;
     for (let i = 0; i < 6; i++) {
-      r = await fetch(url.href, { method, body: method === "POST" ? body : undefined, redirect: "manual", signal: AbortSignal.timeout(12000), headers: { "user-agent": UA, "accept": "text/html,application/xhtml+xml,*/*;q=0.8", "accept-language": "de-DE,de;q=0.9,en;q=0.7", ...(method === "POST" ? { "content-type": "application/x-www-form-urlencoded" } : {}) } });
+      r = await fetch(url.href, { method, body: method === "POST" ? body : undefined, redirect: "manual", signal: AbortSignal.timeout(8000), headers: { "user-agent": UA, "accept": "text/html,application/xhtml+xml,*/*;q=0.8", "accept-language": "de-DE,de;q=0.9,en;q=0.7", ...(method === "POST" ? { "content-type": "application/x-www-form-urlencoded" } : {}) } });
       if (r.status >= 300 && r.status < 400 && r.headers.get("location")) {
         const nu = await safeUrl(new URL(r.headers.get("location"), url).href);
         if (!nu) return send(res, 400, "text/html; charset=utf-8", page("Weiterleitung blockiert", "Das Ziel darf nicht geöffnet werden."));

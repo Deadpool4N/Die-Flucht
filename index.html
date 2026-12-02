@@ -8973,7 +8973,7 @@ function brGame(){const dep=(window.DF_NEST||0);if(dep>=BRMAXD){try{toast('Tiefe
 {const _f=frame;frame=function(){if(BRPAUSE&&document.getElementById('brbox')){try{requestAnimationFrame(frame)}catch(e){}return}return _f.apply(this,arguments)}}
 function brMenuRow(){const box=$('box');if(!box||!box.querySelector||!box.querySelector('#shopopen'))return;let o=box.querySelector('#bropen');if(o){const g=o.closest('.grp');if(g)g.remove()}
  const last=box.querySelector('#dfrow_ad')||box.querySelector('#phopen')||box.querySelector('#shopopen');const g=last&&last.closest('.grp');if(!g)return;
- g.insertAdjacentHTML('afterend','<div class="grp" style="margin-top:12px"><button class="row" id="bropen"><span class="ic" style="background:linear-gradient(135deg,#0f1b3d,#2f6bff)">☄️</span><span class="tx"><b>Komet</b><small>Suchen &amp; Webseiten öffnen · deine eigene Seite</small></span><i class="chev">›</i></button></div>');const b=box.querySelector('#bropen');if(b)b.onclick=brOpen}
+ g.insertAdjacentHTML('afterend','<div class="grp" style="margin-top:12px"><button class="row" id="bropen"><span class="ic" style="background:linear-gradient(135deg,#0f1b3d,#2f6bff)">☄️</span><span class="tx"><b>Komet</b><small>Suchen &amp; Webseiten öffnen · deine eigene Seite</small></span><i class="chev">›</i></button></div>');const b=box.querySelector('#bropen');if(b)b.onclick=()=>kometOpen()}
 {const _m=menuStart;menuStart=function(){const r=_m.apply(this,arguments);try{brMenuRow()}catch(e){console.error(e)}return r}}
 /* ===== Block 212: Parkour Online – ⛓ Angekettet (Koop zu zweit): Kette begrenzt den Abstand, gemeinsam ins Ziel ===== */
 const CHN={skip:0,on:false,want:false,L:7,me:0,pg:0,fin:0,msg:0,rope:null,hud:null,lastD:0};
@@ -9113,7 +9113,7 @@ function kometOpen(){kometClose();const d=document.createElement('div');d.id='ko
  const f=document.createElement('iframe');f.id='kometfr';f.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff';f.setAttribute('allow','fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-write');f.srcdoc=KOMETHTML;
  const x=document.createElement('button');x.textContent='✕ Zurück zum Spiel';x.style.cssText='position:absolute;right:10px;bottom:10px;z-index:2;border:0;border-radius:18px;background:#202124;color:#fff;font-size:14px;padding:10px 16px;opacity:.9';x.onclick=kometClose;
  d.append(f,x);document.body.appendChild(d)}
-window.addEventListener('message',e=>{try{const f=document.getElementById('kometfr');if(!f||e.source!==f.contentWindow||!e.data)return;if(e.data.komet==='doener'){kometClose();brOwn()}}catch(x){console.error(x)}});
+window.addEventListener('message',e=>{try{const f=document.getElementById('kometfr');if(!f||e.source!==f.contentWindow||!e.data)return;if(e.data.komet==='doener'){kometClose();brOpen();brOwn()}}catch(x){console.error(x)}});
 if(!BRTILES.some(t=>t.n==='Komet'))BRTILES.splice(1,0,{n:'Komet (mein Browser)',i:'<img alt="" src="'+KOMETICON+'" style="width:40px;height:40px;border-radius:10px;vertical-align:middle">',komet:1});
 {const _h=brHome;brHome=function(){const r=_h.apply(this,arguments);try{const d=document.getElementById('brbox');if(!d||!d.querySelector('#brf'))return r;
   const i=BRTILES.findIndex(t=>t.komet);const b=d.querySelector('[data-bt="'+i+'"]');if(b)b.onclick=kometOpen

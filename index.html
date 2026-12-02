@@ -9099,13 +9099,8 @@ function brCse(q){q=String(q||'').trim();const d=brShell('🔎 Google · '+vcEsc
   if(!brApp()){const w=d.querySelector('#brf').parentNode;w.insertAdjacentHTML('beforeend','<details style="width:min(100%,560px);margin-top:22px;font-size:13px;color:#5f6368"><summary>🔎 Echte Google-Ergebnisse im Spiel '+(cseOk(CSEID)?'(an ✔ – schon eingebaut)':'einrichten')+'</summary><div style="margin-top:8px;line-height:1.5">Kostenlos, ohne Kreditkarte und ohne Schlüssel. Du brauchst nur eine „Suchmaschinen-ID“:<ol style="padding-left:18px;margin:6px 0"><li>programmablesearchengine.google.com öffnen und mit Google anmelden.</li><li>„Hinzufügen“ → „Im gesamten Web suchen“ wählen → erstellen.</li><li>Die „Suchmaschinen-ID“ kopieren und hier einfügen.</li></ol><div style="display:flex;gap:6px"><input id="csei" value="'+vcEsc(CSEID)+'" placeholder="Suchmaschinen-ID" style="flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid #dadce0;font-size:14px"><button id="csev" style="border:0;border-radius:10px;background:#4285f4;color:#fff;padding:10px 14px">Speichern</button></div><div style="margin-top:6px">Zeigt Google-Ergebnisse mit Werbung. Pro Tag sind etwa 100 Suchen gratis.</div></div></details>');
    d.querySelector('#csev').onclick=()=>{const v=d.querySelector('#csei').value.trim();if(v&&!cseOk(v)){alert('Das sieht nicht wie eine Such-ID aus.');return}CSEID=v;try{v?localStorage.setItem('dfCseId',v):localStorage.removeItem('dfCseId')}catch(e){}if(!v)CSEID=CSEDEF;brHome()}}
  }catch(e){console.error(e)}return r}}
-/* ===== Block 217: Startseite des Spiel-Browsers – keine Weiterleitungen mehr; nur noch Kacheln, die im Spiel bleiben ===== */
-{const KEEP=['Aarons Döner','Die Flucht 3D (Spiel im Spiel)','Wikipedia','Zufälliger Artikel','Google','Roblox'];
- for(let i=BRTILES.length-1;i>=0;i--)if(KEEP.indexOf(BRTILES[i].n)<0)BRTILES.splice(i,1);
- const _h=brHome;brHome=function(){const r=_h.apply(this,arguments);try{const d=document.getElementById('brbox');if(!d||!d.querySelector('#brf'))return r;
-  const i=BRTILES.findIndex(t=>t.n==='Roblox');const b=d.querySelector('[data-bt="'+i+'"]');
-  if(b)b.onclick=()=>{brGo('https://www.roblox.com')}
- }catch(e){console.error(e)}return r}}
+/* ===== Block 217: Roblox-Kachel aus der Startseite des Spiel-Browsers entfernt (alles andere bleibt) ===== */
+{for(let i=BRTILES.length-1;i>=0;i--)if(BRTILES[i].n==='Roblox')BRTILES.splice(i,1)}
 menuStart();
 requestAnimationFrame(frame);
 </script></body></html>

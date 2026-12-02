@@ -9161,6 +9161,208 @@ window.addEventListener('message',e=>{try{const f=kwvFrame();if(!f||e.source!==f
  kwvLayout()}catch(x){console.error(x)}});
 window.addEventListener('resize',()=>{try{kwvLayout()}catch(e){}});
 {const _c=kometClose;kometClose=function(){KWV.views={};KWV.active=null;KWV.rect=null;return _c.apply(this,arguments)}}
+/* ===== Block 220: Infinite Card – Monats-Abo (unendlich Münzen, Rückzahlung als Schulden)
+   Bezahlen per Infinite Card mit Gesichts-Scan (Kamera NUR lokal: kein Foto, nichts gespeichert,
+   nichts gesendet) oder mit vorhandenen Münzen. Wer die Schulden nicht zahlt, muss 1 Stunde Werbung schauen. ===== */
+(function(){
+  if (window.__infCard) return; window.__infCard = 1;
+  var KEY='dfInfPass', AD_SECONDS=3600, RATE_PER_SEC=10; // Schulden wachsen um 10 Münzen pro Sekunde Nutzung
+  function now(){return Date.now();}
+  function nf(n){try{return Math.round(n).toLocaleString('de-DE');}catch(e){return String(Math.round(n));}}
+  function load(){try{var o=JSON.parse(localStorage.getItem(KEY)||'{}');return (o&&typeof o==='object')?o:{};}catch(e){return {};}}
+  function save(o){try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
+  var S=load();
+  if(S.active===undefined){S={active:false,until:0,debt:0,adLeft:0,started:0,tick:0};save(S);}
+
+  var haveCx = (typeof cxInfOn!=='undefined');
+  function infActive(){return !!(S.active && S.until>now());}
+  // Unendlich Münzen, solange das Abo läuft (zusätzlich zu bestehenden Regeln)
+  if(haveCx){ var _oldInf=cxInfOn; cxInfOn=function(){ try{ if(infActive()) return true; }catch(e){} return _oldInf.apply(this,arguments); }; }
+  function coins(){ try{ if(typeof cxCoins==='function'){var c=cxCoins(); return c===Infinity?Infinity:c;} }catch(e){} try{return Math.max(0,Math.floor(+localStorage.getItem('dfCoins')||0));}catch(e){return 0;} }
+  function spendCoins(n){ // echte Münzen abziehen (nur wenn kein Cheat-Infinite aktiv)
+    try{ if(typeof cxSet==='function'){ var was=S.active; S.active=false; var bal=coins(); if(bal===Infinity){S.active=was; return true;} if(bal<n){S.active=was; return false;} cxSet(bal-n); S.active=was; return true; } }catch(e){}
+    return false;
+  }
+
+  /* ---------- Schulden wachsen, solange das Abo aktiv ist und man spielt ---------- */
+  function tick(){
+    if(!infActive()){ if(S.active && S.until<=now()){ S.active=false; save(S); settleIfNeeded(); } return; }
+    var t=now(); if(!S.tick) S.tick=t;
+    var dt=Math.min(60,(t-S.tick)/1000); S.tick=t;
+    if(document.visibilityState!=='hidden'){ S.debt+=dt*RATE_PER_SEC; }
+    save(S); if(panelOpen) paintPanel();
+  }
+  setInterval(tick,5000);
+  document.addEventListener('visibilitychange',function(){S.tick=now();});
+
+  /* ---------- Stile ---------- */
+  var css=document.createElement('style');
+  css.textContent=''
+    +'#infBtn{position:fixed;right:14px;bottom:14px;z-index:100030;width:58px;height:58px;border-radius:16px;border:0;cursor:pointer;'
+    +'background:linear-gradient(135deg,#0b0b0d,#23242a);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.45);font-size:24px;display:flex;align-items:center;justify-content:center}'
+    +'#infBtn.on{box-shadow:0 0 0 2px #ffd36b,0 8px 24px rgba(0,0,0,.5)}'
+    +'.infOv{position:fixed;inset:0;z-index:100040;background:rgba(6,7,10,.78);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}'
+    +'.infCardUi{width:min(440px,96vw);max-height:92vh;overflow:auto;background:#14151a;color:#f0f1f4;border-radius:22px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.6)}'
+    +'.infCardUi h2{margin:4px 0 2px;font-size:21px}.infCardUi p{margin:6px 0;font-size:14px;line-height:1.5;color:#c2c6d0}'
+    +'.infX{float:right;border:0;background:#2a2c34;color:#fff;width:34px;height:34px;border-radius:50%;font-size:17px;cursor:pointer}'
+    +'.bcard{margin:14px 0;border-radius:18px;padding:18px;aspect-ratio:16/10;display:flex;flex-direction:column;justify-content:space-between;'
+    +'background:linear-gradient(135deg,#0a0a0c 0%,#1b1c22 55%,#2b2d36 100%);box-shadow:inset 0 0 40px rgba(255,255,255,.04),0 10px 30px rgba(0,0,0,.5);position:relative;overflow:hidden}'
+    +'.bcard::after{content:"";position:absolute;right:-30px;top:-30px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(255,211,107,.22),transparent 70%)}'
+    +'.bcard .bt{font-size:12px;letter-spacing:.22em;color:#ffd36b;text-transform:uppercase}'
+    +'.bcard .bn{font-size:22px;font-weight:800;letter-spacing:.04em}.bcard .bc{font-size:13px;color:#aeb2bd;letter-spacing:.18em}'
+    +'.bcard .chip{width:40px;height:30px;border-radius:7px;background:linear-gradient(135deg,#d9c07a,#9c7f3a)}'
+    +'.infBtnRow{display:flex;flex-direction:column;gap:9px;margin-top:12px}'
+    +'.infB{border:0;border-radius:14px;padding:13px 14px;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}'
+    +'.infB.pri{background:linear-gradient(135deg,#ffd36b,#f0a93c);color:#1a1205}.infB.sec{background:#262932;color:#f0f1f4}'
+    +'.infB.ad{background:#3a2140;color:#ffd9f2}.infB:disabled{opacity:.5;cursor:default}'
+    +'.infRow{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:7px 0;border-bottom:1px solid #23252d}'
+    +'.infRow b{color:#fff}.infBig{font-size:30px;font-weight:800;color:#ffd36b}'
+    +'.scanWrap{position:relative;width:min(300px,78vw);height:min(300px,78vw);margin:12px auto;border-radius:24px;overflow:hidden;background:#000}'
+    +'.scanWrap video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}'
+    +'.scanLine{position:absolute;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,#ffd36b,transparent);box-shadow:0 0 12px #ffd36b;animation:scanMove 2s linear infinite}'
+    +'@keyframes scanMove{0%{top:8%}100%{top:92%}}'
+    +'.scanRing{position:absolute;inset:14px;border:2px solid rgba(255,211,107,.5);border-radius:20px}'
+    +'.infNote{font-size:12px;color:#8b909c;margin-top:8px}'
+    +'.adBox{width:min(520px,96vw);background:#000;border-radius:16px;overflow:hidden;position:relative}'
+    +'.adBox video{width:100%;max-height:60vh;display:block;background:#000}'
+    +'.adTimer{color:#fff;text-align:center;padding:12px;font-size:15px;background:#111}'
+    +'.infOk{color:#7be0a3}.infErr{color:#ff9a9a;font-size:13px;margin-top:8px}';
+  document.head.appendChild(css);
+
+  /* ---------- Knopf ---------- */
+  var btn=document.createElement('button');
+  btn.id='infBtn'; btn.title='Infinite Card'; btn.textContent='💳';
+  btn.onclick=function(){openPanel();};
+  function mountBtn(){ if(!document.body)return setTimeout(mountBtn,200); if(!document.getElementById('infBtn')) document.body.appendChild(btn); btn.classList.toggle('on',infActive()); }
+  mountBtn();
+
+  /* ---------- Gesichts-Scan: NUR lokale Vorschau, nichts wird gespeichert oder gesendet ---------- */
+  function faceScan(onDone){
+    var ov=overlay();
+    var box=el('div','infCardUi'); box.style.textAlign='center';
+    box.innerHTML='<h2>Infinite Card</h2><p>Zeig dein Gesicht, um zu bezahlen. Die Kamera läuft nur hier auf deinem Gerät – es wird kein Bild gespeichert oder verschickt.</p>';
+    var wrap=el('div','scanWrap'); box.appendChild(wrap);
+    var info=el('p'); box.appendChild(info);
+    var row=el('div','infBtnRow');
+    var go=el('button','infB pri'); go.textContent='📷 Kamera erlauben & scannen';
+    var cancel=el('button','infB sec'); cancel.textContent='Abbrechen';
+    row.appendChild(go); row.appendChild(cancel); box.appendChild(row);
+    ov.appendChild(box);
+    var stream=null, done=false;
+    function stop(){ try{ if(stream) stream.getTracks().forEach(function(t){t.stop();}); }catch(e){} stream=null; }
+    function finish(ok){ if(done)return; done=true; stop(); close(ov); onDone(ok); }
+    cancel.onclick=function(){finish(false);};
+    go.onclick=function(){
+      go.disabled=true; go.textContent='Kamera wird gestartet …';
+      if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ info.innerHTML='<span class="infErr">Dein Gerät/Browser erlaubt keine Kamera hier. Zahl mit Münzen.</span>'; go.remove(); return; }
+      navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false}).then(function(st){
+        stream=st; var v=document.createElement('video'); v.autoplay=true; v.muted=true; v.setAttribute('playsinline','');
+        v.srcObject=st; wrap.appendChild(v); wrap.appendChild(el('div','scanRing')); wrap.appendChild(el('div','scanLine'));
+        info.textContent='Gesicht wird gescannt …';
+        setTimeout(function(){ info.innerHTML='<span class="infOk">✓ Erkannt – du bist es!</span>'; stop(); // Kamera sofort wieder aus
+          setTimeout(function(){finish(true);},700); },2600);
+      }).catch(function(){ info.innerHTML='<span class="infErr">Kamera nicht erlaubt. Ohne Scan kannst du nicht mit Karte zahlen.</span>'; go.disabled=false; go.textContent='Nochmal versuchen'; });
+    };
+  }
+
+  /* ---------- Panel ---------- */
+  var panelOpen=false, curOv=null;
+  function openPanel(){ settleIfNeeded(); if(curOv) return; paintPanel(); }
+  function paintPanel(){
+    if(curOv) close(curOv);
+    var ov=overlay(); curOv=ov; panelOpen=true;
+    ov.addEventListener('__closed',function(){panelOpen=false;curOv=null;});
+    var box=el('div','infCardUi');
+    var x=el('button','infX'); x.textContent='×'; x.onclick=function(){close(ov);}; box.appendChild(x);
+    box.appendChild(hcard());
+    if(infActive()){
+      var h=el('h2'); h.textContent='Infinite Pass aktiv'; box.appendChild(h);
+      box.appendChild(rowEl('Unendliche Münzen','bis '+dateStr(S.until)));
+      var d=el('div'); d.style.textAlign='center'; d.style.margin='10px 0';
+      d.innerHTML='<div class="infNote">Schulden (wachsen, je länger du spielst)</div><div class="infBig">'+nf(S.debt)+' 🪙</div>';
+      box.appendChild(d);
+      box.appendChild(payRow(ov,false));
+    } else {
+      var h2=el('h2'); h2.textContent='Infinite Pass – 1 Monat'; box.appendChild(h2);
+      var p=el('p'); p.innerHTML='Einen Monat lang <b>unendlich Münzen</b>. Kostet kein echtes Geld. Dafür wachsen Schulden, die du am Ende mit Münzen oder der Infinite Card zurückzahlst. Wer nicht zahlt, schaut 1 Stunde Werbung.';
+      box.appendChild(p);
+      var row=el('div','infBtnRow');
+      var act=el('button','infB pri'); act.innerHTML='💳 Mit Infinite Card aktivieren';
+      act.onclick=function(){ faceScan(function(ok){ if(ok){ S.active=true; S.until=now()+30*864e5; S.debt=S.debt||0; S.tick=now(); save(S); mountBtn(); toast('Infinite Pass aktiv – unendlich Münzen!'); } paintPanel(); }); };
+      row.appendChild(act); box.appendChild(row);
+    }
+    ov.appendChild(box);
+  }
+  function payRow(ov,forced){
+    var row=el('div','infBtnRow');
+    var bal=coins(); var enough=(bal===Infinity)||(bal>=Math.round(S.debt));
+    var pM=el('button','infB '+(enough?'pri':'sec')); pM.textContent='🪙 Mit Münzen zahlen ('+nf(S.debt)+')';
+    pM.onclick=function(){ if(spendCoins(Math.round(S.debt))){ cleared(ov);} else { toast('Zu wenig Münzen – nimm die Karte oder die Werbung.'); } };
+    var pC=el('button','infB sec'); pC.innerHTML='💳 Mit Infinite Card (Gesichts-Scan)';
+    pC.onclick=function(){ faceScan(function(ok){ if(ok){ cleared(ov);} else if(forced){ paintSettle(); } }); };
+    row.appendChild(pM); row.appendChild(pC);
+    if(forced){ var pA=el('button','infB ad'); pA.textContent='😣 Kann nicht zahlen → 1 Std. Werbung'; pA.onclick=function(){ startAd(ov); }; row.appendChild(pA); }
+    return row;
+  }
+  function cleared(ov){ S.debt=0; S.active=false; S.until=0; save(S); mountBtn(); close(ov); toast('Schulden bezahlt ✔'); }
+
+  /* ---------- Abrechnung, wenn der Pass abgelaufen ist ---------- */
+  function settleIfNeeded(){
+    if(!S.active && S.until && now()>=S.until && Math.round(S.debt)>0){ paintSettle(); }
+    else if(S.active && S.until<=now()){ S.active=false; save(S); if(Math.round(S.debt)>0) paintSettle(); }
+    if(S.adLeft>0 && Math.round(S.debt)>0){ /* laufende Werbe-Strafe fortsetzen */ }
+  }
+  function paintSettle(){
+    if(curOv) close(curOv);
+    var ov=overlay(true); curOv=ov; panelOpen=true;
+    ov.addEventListener('__closed',function(){panelOpen=false;curOv=null;});
+    var box=el('div','infCardUi');
+    box.appendChild(hcard());
+    var h=el('h2'); h.textContent='Infinite Pass abgelaufen'; box.appendChild(h);
+    var p=el('p'); p.innerHTML='Dein Monat ist vorbei. Jetzt zahlst du deine Schulden zurück:'; box.appendChild(p);
+    var d=el('div'); d.style.textAlign='center'; d.style.margin='8px 0'; d.innerHTML='<div class="infBig">'+nf(S.debt)+' 🪙</div>'; box.appendChild(d);
+    box.appendChild(payRow(ov,true));
+    box.appendChild(noteEl('Erst wenn die Schulden weg sind, geht’s normal weiter.'));
+    ov.appendChild(box);
+  }
+
+  /* ---------- Werbe-Strafe: 1 Stunde ---------- */
+  function startAd(parentOv){
+    if(parentOv) close(parentOv);
+    if(!S.adLeft||S.adLeft<=0){ S.adLeft=AD_SECONDS; save(S); }
+    var ov=overlay(true); curOv=ov; panelOpen=true;
+    ov.addEventListener('__closed',function(){panelOpen=false;curOv=null;});
+    var box=el('div','adBox');
+    var v=document.createElement('video'); v.autoplay=true; v.loop=true; v.controls=false; v.setAttribute('playsinline','');
+    try{ if(typeof ADSRC!=='undefined' && ADSRC['ads/werbung1.mp4']) v.src=ADSRC['ads/werbung1.mp4']; }catch(e){}
+    if(!v.src){ v.poster=''; box.style.minHeight='260px'; box.style.display='flex'; box.style.alignItems='center'; box.style.justifyContent='center'; var ph=el('div'); ph.style.cssText='color:#ffd9f2;font-size:40px;padding:60px'; ph.textContent='📺 Werbung'; box.appendChild(ph); }
+    else box.appendChild(v);
+    var tm=el('div','adTimer'); box.appendChild(tm);
+    ov.appendChild(box);
+    var iv=setInterval(function(){
+      if(document.visibilityState!=='hidden' && (!v.src || !v.paused)) S.adLeft-=1;
+      if(S.adLeft<=0){ clearInterval(iv); S.adLeft=0; cleared(ov); return; }
+      save(S);
+      var m=Math.floor(S.adLeft/60), s=S.adLeft%60;
+      tm.innerHTML='Strafe: noch <b>'+m+':'+(s<10?'0':'')+s+'</b> Minuten Werbung – dann sind die Schulden weg. (Läuft nur, wenn du zuschaust.)';
+    },1000);
+    try{var p=v.play&&v.play(); if(p&&p.catch)p.catch(function(){});}catch(e){}
+  }
+
+  /* ---------- kleine Helfer ---------- */
+  function el(t,c){var n=document.createElement(t);if(c)n.className=c;return n;}
+  function overlay(block){ var o=el('div','infOv'); if(!block) o.addEventListener('click',function(e){ if(e.target===o) close(o); }); document.body.appendChild(o); return o; }
+  function close(o){ try{o.dispatchEvent(new Event('__closed'));}catch(e){} try{o.remove();}catch(e){} if(curOv===o)curOv=null; }
+  function hcard(){ var c=el('div','bcard'); c.innerHTML='<div><div class="bt">Infinite</div></div><div class="chip"></div><div><div class="bn">∞ INFINITE CARD</div><div class="bc">GAME · MÜNZEN</div></div>'; return c; }
+  function rowEl(a,b){var r=el('div','infRow');var x=el('span');x.textContent=a;var y=el('b');y.textContent=b;r.appendChild(x);r.appendChild(y);return r;}
+  function noteEl(t){var n=el('div','infNote');n.textContent=t;return n;}
+  function dateStr(ms){try{return new Date(ms).toLocaleDateString('de-DE',{day:'numeric',month:'long'});}catch(e){return '';}}
+  function toast(t){ var n=el('div'); n.textContent=t; n.style.cssText='position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:100050;background:#14151a;color:#fff;padding:11px 18px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.5);font-family:system-ui,sans-serif;font-size:14px'; document.body.appendChild(n); setTimeout(function(){n.style.transition='opacity .4s';n.style.opacity='0';setTimeout(function(){n.remove();},450);},2200); }
+
+  // Beim Laden prüfen, ob Schulden offen sind
+  setTimeout(settleIfNeeded,1500);
+})();
+
 menuStart();
 requestAnimationFrame(frame);
 </script></body></html>

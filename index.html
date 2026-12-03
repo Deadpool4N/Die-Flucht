@@ -9541,7 +9541,7 @@ window.addEventListener('resize',()=>{try{kwvLayout()}catch(e){}});
 
   function mount(){ if(!document.body)return setTimeout(mount,200); if(document.getElementById('dfFeedBtn'))return; css();
     var b=document.createElement('button'); b.id='dfFeedBtn'; b.title='Döner-Feed'; b.textContent='🥙'; b.onclick=openFeed; document.body.appendChild(b); }
-  mount();
+  // Der 🥙-Knopf ist weg: der Feed öffnet sich nur noch über Döner-Hub / pornhub.com (Block 222)
   window.openDoenerFeed=openFeed; // kann auch von der Döner-Hub-Seite geöffnet werden
 
   // „pornhub.com" / „dönerhub" in Komet oder im Spiel-Browser -> Döner-Feed öffnen

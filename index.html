@@ -10018,6 +10018,115 @@ function mtMenuRow(){if(!dfMT.on)return;const box=document.getElementById('box')
  const b=box.querySelector('#mtopen');if(b)b.onclick=mtUI}
 {const _m=menuStart;menuStart=function(){const r=_m.apply(this,arguments);try{mtMenuRow()}catch(e){console.error(e)}return r}}
 setTimeout(()=>{try{mtReturn()}catch(e){}},3000);
+/* ===================== Adventskalender: 24 Türchen, verpasste Türchen für 1.500 Coins, Weihnachtsmann-Skin hinter Türchen 24 ===================== */
+(function(){
+ var ADV_COST=1500, STORE='dfAdv';
+ try{ if(ACCK.indexOf(STORE)<0) ACCK.push(STORE); }catch(e){}
+ /* --- Weihnachtsmann-Skin (Mütze + Bart) --- */
+ try{
+  CXH3.santa=function(g,c,d){ box(.31,.09,.31,0,1.665,0,M(c),g); box(.345,.06,.345,0,1.625,0,M(d||0xffffff),g); box(.2,.08,.2,-.03,1.745,-.03,M(c),g); box(.09,.09,.09,-.07,1.81,-.04,M(d||0xffffff),g); };
+  CXHS.santa=function(c,d){ return '<rect x="40" y="2" width="80" height="22" fill="'+c+'"/><rect x="62" y="-14" width="38" height="18" fill="'+c+'"/><circle cx="62" cy="-14" r="9" fill="'+d+'"/><rect x="36" y="22" width="88" height="10" fill="'+d+'"/>'; };
+  bpRegSkin({id:'santa',n:'Der Weihnachtsmann',ic:'🎅',r:'Legendär',c:{sh:0xc41e24,pa:0xa01418,sk:0xf0c4a0,hr:0xffffff,sb:0x2a1a10},h:[['santa',0xc41e24,0xffffff]],f:['beard',0xffffff],b:null,p:null,d:'Roter Mantel, weiße Mütze mit Bommel und ein langer weißer Bart. Gibt es nur im Adventskalender, hinter Türchen 24.'},'#e53935');
+  BPLOC2['s:santa']={L:0,tr:'g'};
+  if(!CXSKINS.some(function(x){return x.id==='santa';})) CXSKINS.push({id:'santa',n:'Der Weihnachtsmann',ic:'🎅',hidden:true,p:0,own:function(){return cxOwnsSk('santa');},give:function(){var x=cxShop(); if(x.skins.indexOf('santa')<0) x.skins.push('santa'); cxWrite('dfShop',x);}});
+ }catch(e){ console.error('santa',e); }
+ /* --- Belohnungen: von Tag zu Tag besser --- */
+ var R=[ null,
+  {c:100, n:'Schneeflocken-Münzen',ic:'❄️'},
+  {c:120, n:'Lebkuchen-Beutel',ic:'🍪'},
+  {c:150, n:'Zuckerstangen-Münzen',ic:'🍬'},
+  {c:180, it:'nrg', n:'Winter-Energy-Drink',ic:'🥤'},
+  {c:220, n:'Tannenzweig-Münzen',ic:'🌲'},
+  {c:260, n:'Nikolausstiefel',ic:'🎅'},
+  {c:300, it:'med', n:'Weihnachts-Medkit',ic:'🩹'},
+  {c:340, n:'Plätzchen-Teller',ic:'🍪'},
+  {c:380, n:'Glitzerkugel-Münzen',ic:'🔮'},
+  {c:420, it:'tas', n:'Wichtel-Taser',ic:'⚡'},
+  {c:470, n:'Rentier-Münzen',ic:'🦌'},
+  {c:520, n:'Kerzenschein-Münzen',ic:'🕯️'},
+  {c:580, it:'nrg', itn:2, n:'Zwei Winter-Energy-Drinks',ic:'🥤'},
+  {c:640, n:'Schlitten-Münzen',ic:'🛷'},
+  {c:720, n:'Weihnachtsmarkt-Münzen',ic:'🎡'},
+  {c:800, it:'med', itn:2, n:'Zwei Weihnachts-Medkits',ic:'🩹'},
+  {c:900, n:'Eisblumen-Münzen',ic:'🧊'},
+  {c:1000, n:'Wunschzettel-Münzen',ic:'📜'},
+  {c:1150, it:'tas', itn:2, n:'Zwei Wichtel-Taser',ic:'⚡'},
+  {c:1300, n:'Goldener Stern',ic:'⭐'},
+  {c:1500, it:'nrg', itn:2, n:'Heiligabend-Vorfreude',ic:'🎁'},
+  {c:1800, it:'med', itn:2, n:'Weihnachtsengel-Paket',ic:'👼'},
+  {c:2200, it:'tas', itn:2, n:'Großer Gabentisch',ic:'🎄'},
+  {c:3000, skin:'santa', n:'Der Weihnachtsmann (Skin)',ic:'🎅'}
+ ];
+ function nf(n){ try{return Number(n).toLocaleString('de-DE');}catch(e){return String(n);} }
+ function load(){ var y=advYear(), o; try{ o=JSON.parse(localStorage.getItem(STORE)||'{}'); }catch(e){ o={}; } if(!o||typeof o!=='object'||o.y!==y) o={y:y,o:{}}; if(!o.o) o.o={}; return o; }
+ function save(o){ try{ localStorage.setItem(STORE,JSON.stringify(o)); }catch(e){} try{ accSave(true); }catch(e){} }
+ function nowD(){ return window.__ADV_NOW?new Date(window.__ADV_NOW):new Date(); }
+ function advYear(){ var d=nowD(), y=d.getFullYear(); return y; }
+ function today(){ var d=nowD(); if(d.getMonth()<11) return 0; if(d.getMonth()>11) return 99; return d.getDate(); }   // 0 = noch nicht Dezember, 99 = Dezember vorbei
+ function state(n){ var o=load(), t=today(); if(o.o[n]) return 'open'; if(n===t) return 'today'; if(n<t) return 'missed'; return 'locked'; }
+ function give(n){ var r=R[n], t=[];
+  if(r.c){ cxAdd(r.c); t.push(nf(r.c)+' 🪙'); }
+  if(r.it){ var inv=cxInv(), k=r.itn||1; inv[r.it]=(inv[r.it]||0)+k; cxWrite('dfInv',inv); var it=CXIT.find(function(x){return x.id===r.it;}); t.push(k+'× '+(it?it.n:r.it)); }
+  if(r.skin){ var s=CXSKINS.find(function(x){return x.id===r.skin;}); if(s&&!s.own()) s.give(); t.push('Skin „Der Weihnachtsmann“ 🎅'); }
+  return t.join(' + '); }
+ function open(n,paid){
+  var st=state(n); if(st!=='today'&&!(paid&&st==='missed')) return false;
+  if(paid){ if(cxCoins()<ADV_COST) return 'coins'; cxSet(cxCoins()-ADV_COST); }
+  var o=load(); o.o[n]=Date.now(); save(o); var txt=give(n);
+  try{ cxPop('🎁 Türchen '+n+': '+txt); }catch(e){} return txt; }
+ function todayOpenable(){ var t=today(); return t>=1&&t<=24&&!load().o[t]; }
+ function css(){ if(document.getElementById('advcss')) return; var st=document.createElement('style'); st.id='advcss'; st.textContent=
+  '#advov{position:fixed;inset:0;z-index:10000;overflow:auto;background:radial-gradient(1200px 600px at 20% 0,#2b3a7a 0,#141a3a 55%,#0a0d22 100%);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-overflow-scrolling:touch}'+
+  '#advov .snow{position:absolute;inset:0;pointer-events:none;overflow:hidden}#advov .snow i{position:absolute;top:-10px;width:6px;height:6px;border-radius:50%;background:#fff;opacity:.7;animation:advfall linear infinite}'+
+  '@keyframes advfall{to{transform:translateY(110vh) translateX(30px)}}'+
+  '#advov .wrap{position:relative;max-width:1000px;margin:0 auto;padding:18px 14px 40px}'+
+  '#advov .hd{padding-right:50px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}#advov h1{margin:0;font-size:clamp(26px,6vw,42px);letter-spacing:.01em}#advov .sub{opacity:.8;font-size:14px;margin-top:4px}'+
+  '#advov .pill{background:#ffffff14;border:1px solid #ffffff26;border-radius:16px;padding:8px 16px;text-align:center;backdrop-filter:blur(6px)}#advov .pill b{display:block;color:#ffd36b;font-size:20px}'+
+  '#advov .cols{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;margin-top:16px}@media(max-width:760px){#advov .cols{grid-template-columns:1fr}}'+
+  '#advov .grid{min-width:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;background:#ffffff0d;border:1px solid #ffffff20;border-radius:20px;padding:12px}@media(max-width:520px){#advov .grid{grid-template-columns:repeat(4,minmax(0,1fr))}}'+
+  '#advov .door{min-width:0;aspect-ratio:1.15;border-radius:14px;border:1px solid #ffffff30;background:linear-gradient(160deg,#ffffff22,#ffffff0a);color:#cfd6ff;font-size:clamp(20px,4.5vw,30px);font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;position:relative}'+
+  '#advov .door small{font-size:14px;font-weight:400}#advov .door.sel{outline:3px solid #ffd36b;box-shadow:0 0 18px #ffd36b88}'+
+  '#advov .door.today{border-color:#ffd36b;background:linear-gradient(160deg,#ffd36b44,#ffffff10);color:#fff;box-shadow:0 0 14px #ffd36b55}#advov .door.open{background:linear-gradient(160deg,#2fa36b88,#ffffff0a);color:#fff}#advov .door.missed{border-color:#ff9f0a88}'+
+  '#advov .side{background:#ffffff10;border:1px solid #ffffff26;border-radius:20px;padding:16px;text-align:center;align-self:start}#advov .big{font-size:64px;line-height:1.1}#advov .side h2{margin:8px 0 4px}#advov .side p{opacity:.8;font-size:14px;margin:4px 0 12px}'+
+  '#advov .rw{display:flex;justify-content:center;gap:10px;margin:8px 0 14px;font-size:26px}#advov .rw span{background:#ffffff14;border-radius:12px;padding:6px 10px}'+
+  '#advov .act{width:100%;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,#ffd36b,#f0a93a);color:#2a1a00}#advov .act[disabled]{background:#ffffff1a;color:#b9c0ee;cursor:default}#advov .act.buy{background:linear-gradient(135deg,#ff9f0a,#e0701a);color:#fff}'+
+  '#advov .x{position:fixed;right:14px;top:12px;z-index:3;width:40px;height:40px;border-radius:50%;border:1px solid #ffffff30;background:#0008;color:#fff;font-size:22px;cursor:pointer}';
+  document.head.appendChild(st); }
+ var selN=0;
+ function paint(){
+  var ov=document.getElementById('advov'); if(!ov) return; var t=today(), o=load();
+  var left=t>=1&&t<=24?(25-t):(t===0?24:0); var done=Object.keys(o.o).length;
+  if(!selN) selN=(t>=1&&t<=24)?t:1;
+  var snow=''; for(var i=0;i<22;i++) snow+='<i style="left:'+(i*4.6)%100+'%;animation-duration:'+(7+(i*37)%9)+'s;animation-delay:-'+(i*53)%9+'s;width:'+(3+(i%4))+'px;height:'+(3+(i%4))+'px"></i>';
+  var g=''; for(var n=1;n<=24;n++){ var s=state(n); g+='<div class="door '+s+(n===selN?' sel':'')+'" data-n="'+n+'">'+n+'<small>'+(s==='open'?'✅':s==='today'?'🎁':s==='missed'?'🎁🔒':'🔒')+'</small></div>'; }
+  var r=R[selN], s2=state(selN), icons=(r.c?'<span>🪙</span>':'')+(r.it?'<span>'+(r.it==='tas'?'⚡':r.it==='med'?'🩹':'🥤')+'</span>':'')+(r.skin?'<span>🎅</span>':'');
+  var desc, btn;
+  if(s2==='open'){ desc='Dieses Türchen hast du schon geöffnet.'; btn='<button class="act" disabled>✓ Geöffnet</button>'; }
+  else if(s2==='today'){ desc='Heute darfst du dieses Türchen kostenlos öffnen!'; btn='<button class="act" id="advgo">🎁 Türchen öffnen</button>'; }
+  else if(s2==='missed'){ desc='Verpasst! Du kannst es nachträglich öffnen.'; btn='<button class="act buy" id="advbuy">🪙 Für '+nf(ADV_COST)+' Coins öffnen</button>'; }
+  else { desc='Dieses Türchen öffnet sich am '+selN+'. Dezember.'; btn='<button class="act" disabled>🔒 Noch geschlossen</button>'; }
+  var what=(s2==='open')?'':'<div style="font-size:13px;opacity:.85;margin-bottom:6px">Mögliche Belohnungen:</div>';
+  ov.innerHTML='<div class="snow">'+snow+'</div><button class="x" id="advx">×</button><div class="wrap"><div class="hd"><div><h1>🎁 Adventskalender</h1><div class="sub">Öffne jeden Tag ein Türchen und sichere dir weihnachtliche Belohnungen!</div></div><div style="display:flex;gap:10px"><div class="pill">Verbleibende Zeit<b>'+left+(left===1?' Tag':' Tage')+'</b></div><div class="pill">Geöffnet<b>'+done+' / 24</b></div></div></div>'+
+   '<div class="cols"><div class="grid">'+g+'</div><div class="side"><div class="big">'+(s2==='open'?r.ic:'🎁')+'</div><h2>Türchen '+selN+'</h2><p>'+desc+'</p>'+(s2==='open'?'<p><b>'+r.n+'</b></p>':'<p><b>'+r.ic+' '+r.n+'</b><br><span style="opacity:.8">'+nf(r.c)+' 🪙'+(r.it?' + '+(r.itn||1)+'× Item':'')+(r.skin?' + Skin':'')+'</span></p>')+what+'<div class="rw">'+icons+'</div>'+btn+'<p style="margin-top:12px;font-size:12px">Verpasste Türchen kosten '+nf(ADV_COST)+' 🪙. Hinter Türchen 24 wartet der Weihnachtsmann-Skin.</p></div></div></div>';
+  ov.querySelector('#advx').onclick=closeAdv;
+  ov.querySelectorAll('.door').forEach(function(d){ d.onclick=function(){ selN=+d.dataset.n; paint(); }; });
+  var go=ov.querySelector('#advgo'); if(go) go.onclick=function(){ var r=open(selN,false); if(r) refresh(); };
+  var by=ov.querySelector('#advbuy'); if(by) by.onclick=function(){ if(cxCoins()<ADV_COST){ try{toast('Du brauchst '+nf(ADV_COST)+' Coins.','err');}catch(e){} return; }
+   var done2=function(){ var r=open(selN,true); if(r&&r!=='coins') refresh(); };
+   try{ dfModal('Türchen '+selN+' nachträglich öffnen','<p>Das kostet <b>'+nf(ADV_COST)+' 🪙</b>. Du hast '+nf(cxCoins())+' 🪙.</p>',[{t:'Abbrechen'},{t:'Für '+nf(ADV_COST)+' 🪙 öffnen',c:'g',f:done2}]); }catch(e){ done2(); } };
+ }
+ function refresh(){ paint(); try{ var b=document.getElementById('advopen'); if(b) menuBadge(); }catch(e){} }
+ function openAdv(){ css(); closeAdv(); var ov=document.createElement('div'); ov.id='advov'; document.body.appendChild(ov); selN=0; paint(); }
+ function closeAdv(){ var o=document.getElementById('advov'); if(o) o.remove(); try{ menuRow(); }catch(e){} }
+ window.dfAdvent={open:openAdv,state:state,give:give,R:R,today:today};
+ function menuBadge(){}
+ function menuRow(){ var box=document.getElementById('box'); if(!box||!box.querySelector||!box.querySelector('#shopopen')) return; var old=box.querySelector('#advopen'); if(old){ var og=old.closest('.grp'); if(og) og.remove(); }
+  var a=box.querySelector('#mtopen')||box.querySelector('#ksopen')||box.querySelector('#shopopen'), g=a&&a.closest('.grp'); if(!g) return;
+  var badge=todayOpenable()?'<span style="margin-left:6px;background:#ff3b30;color:#fff;border-radius:99px;padding:1px 8px;font-size:11px">1 neu</span>':'';
+  g.insertAdjacentHTML('afterend','<div class="grp" style="margin-top:12px"><button class="row" id="advopen"><span class="ic" style="background:#c41e24">🎁</span><span class="tx"><b>Adventskalender'+badge+'</b><small>24 Türchen · Weihnachtsmann-Skin zum Schluss</small></span><i class="chev">›</i></button></div>');
+  var b=box.querySelector('#advopen'); if(b) b.onclick=openAdv; }
+ var _m=menuStart; menuStart=function(){ var r=_m.apply(this,arguments); try{ menuRow(); }catch(e){ console.error(e); } return r; };
+})();
 menuStart();
 requestAnimationFrame(frame);
 </script></body></html>

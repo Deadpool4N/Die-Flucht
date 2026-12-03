@@ -9271,6 +9271,67 @@ window.addEventListener('resize',()=>{try{kwvLayout()}catch(e){}});
     };
   }
 
+  /* ---------- PIN-Code (4 Stellen) pro Karte: Gesichts-Scan oder PIN zum Bezahlen ---------- */
+  function pinGet(i){ return i===-1?(S.pin||''):(cardLoad(i).pin||''); }
+  function pinSet(i,p){ if(i===-1){ S.pin=p; save(S); } else { var o=cardLoad(i); o.pin=p; cardSave(i,o); } }
+  function pinNew(){ var v; try{ var a=new Uint32Array(1); (window.crypto||window.msCrypto).getRandomValues(a); v=a[0]%10000; }catch(e){ v=Math.floor(Math.random()*10000); } return ('000'+v).slice(-4); }
+  function pinMake(i){ var p=pinNew(); pinSet(i,p); return p; }
+  function pinFail(){ try{ return JSON.parse(localStorage.getItem('dfPinFail')||'{}')||{}; }catch(e){ return {}; } }
+  function showPin(i,onClose){
+    var ov=overlay(true); var box=el('div','infCardUi'); box.style.textAlign='center';
+    var nm=i===-1?'Infinite Card':cardName(i)+' Card';
+    box.innerHTML='<h2>Dein PIN für die '+nm+'</h2><p>Rubbel das graue Feld frei. Schreib den PIN auf oder merk ihn dir. Vergisst du ihn, kannst du ihn mit dem Gesichts-Scan wieder anzeigen.</p>';
+    var w=el('div'); w.style.cssText='position:relative;width:240px;height:90px;margin:12px auto;border-radius:14px;overflow:hidden;background:#101218;box-shadow:inset 0 0 0 1px #ffffff22';
+    var num=el('div'); num.textContent=pinGet(i).split('').join(' '); num.style.cssText='position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:800;letter-spacing:.2em;color:#ffd36b;font-variant-numeric:tabular-nums'; w.appendChild(num);
+    var cv=document.createElement('canvas'); cv.width=480; cv.height=180; cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer'; w.appendChild(cv);
+    var g=cv.getContext('2d'); var gr=g.createLinearGradient(0,0,480,180); gr.addColorStop(0,'#9aa0ab'); gr.addColorStop(.5,'#c9ced6'); gr.addColorStop(1,'#8b919c'); g.fillStyle=gr; g.fillRect(0,0,480,180);
+    g.fillStyle='#4b505a'; g.font='bold 30px system-ui,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('RUBBELN ✋',240,90);
+    var down=false;
+    function scratch(e){ var r=cv.getBoundingClientRect(); var x=(e.clientX-r.left)*480/r.width, y=(e.clientY-r.top)*180/r.height; g.globalCompositeOperation='destination-out'; g.beginPath(); g.arc(x,y,24,0,7); g.fill(); }
+    cv.addEventListener('pointerdown',function(e){ down=true; try{cv.setPointerCapture(e.pointerId);}catch(x){} scratch(e); e.preventDefault(); });
+    cv.addEventListener('pointermove',function(e){ if(down) scratch(e); });
+    cv.addEventListener('pointerup',function(){ down=false; }); cv.addEventListener('pointercancel',function(){ down=false; });
+    box.appendChild(w);
+    var ok=el('button','infB pri'); ok.textContent='Ich habe mir den PIN gemerkt'; ok.onclick=function(){ close(ov); if(onClose) onClose(); }; box.appendChild(ok);
+    ov.appendChild(box);
+  }
+  function pinPad(i,onOk,msg){
+    var ov=overlay(); var box=el('div','infCardUi'); box.style.textAlign='center';
+    box.innerHTML='<h2>PIN eingeben</h2><p></p>'; box.querySelector('p').textContent=msg||'Gib den 4-stelligen PIN dieser Karte ein.';
+    var inp=document.createElement('input'); inp.type='password'; inp.inputMode='numeric'; inp.maxLength=4; inp.autocomplete='off'; inp.placeholder='• • • •';
+    inp.style.cssText='font-size:32px;letter-spacing:.4em;text-align:center;width:180px;padding:10px;border-radius:12px;border:1px solid #444;background:#0d0e12;color:#fff';
+    ['keydown','keyup','keypress'].forEach(function(n){ inp.addEventListener(n,function(e){ e.stopPropagation(); }); });
+    inp.oninput=function(){ inp.value=inp.value.replace(/\D/g,'').slice(0,4); };
+    box.appendChild(inp); var info=el('p'); box.appendChild(info);
+    var row=el('div','infBtnRow');
+    var go=el('button','infB pri'); go.textContent='Bestätigen'; var fg=el('button','infB sec'); fg.textContent='🔑 PIN vergessen? Gesichts-Scan zeigt ihn';
+    var cn=el('button','infB sec'); cn.textContent='Abbrechen';
+    row.appendChild(go); row.appendChild(fg); row.appendChild(cn); box.appendChild(row); ov.appendChild(box); setTimeout(function(){ try{inp.focus();}catch(e){} },50);
+    cn.onclick=function(){ close(ov); };
+    fg.onclick=function(){ close(ov); faceScan(function(ok){ if(ok){ showPin(i,function(){ pinPad(i,onOk); }); } else pinPad(i,onOk,'Scan hat nicht geklappt.'); }); };
+    go.onclick=function(){
+      var f=pinFail(); if(f.until&&now()<f.until){ info.innerHTML='<span class="infErr">Zu viele Fehlversuche. Warte '+Math.ceil((f.until-now())/60000)+' Min. oder nimm den Gesichts-Scan.</span>'; return; }
+      if(inp.value.length===4&&inp.value===pinGet(i)){ try{localStorage.removeItem('dfPinFail');}catch(e){} close(ov); onOk(); return; }
+      var n=(f.n||0)+1, u=0; if(n>=5){ u=now()+5*60000; n=0; }
+      try{ localStorage.setItem('dfPinFail',JSON.stringify({n:n,until:u})); }catch(e){}
+      info.innerHTML='<span class="infErr">'+(u?'Zu viele Fehlversuche. 5 Minuten Pause.':'Falscher PIN.')+'</span>'; inp.value='';
+    };
+  }
+  function auth(i,onOk,msg){
+    var ov=overlay(); var box=el('div','infCardUi'); box.style.textAlign='center';
+    box.innerHTML='<h2>Zahlung bestätigen</h2><p></p>'; box.querySelector('p').textContent=msg||'Bestätige mit Gesichts-Scan oder mit deinem PIN.';
+    var row=el('div','infBtnRow');
+    var fb=el('button','infB pri'); fb.textContent='🙂 Gesichts-Scan';
+    var pb=el('button','infB sec'); pb.textContent='🔢 PIN eingeben'; if(!pinGet(i)){ pb.disabled=true; pb.textContent='🔢 PIN (noch keiner – erst Scan)'; }
+    var cn=el('button','infB sec'); cn.textContent='Abbrechen';
+    row.appendChild(fb); row.appendChild(pb); row.appendChild(cn); box.appendChild(row); ov.appendChild(box);
+    cn.onclick=function(){ close(ov); };
+    pb.onclick=function(){ close(ov); pinPad(i,onOk); };
+    fb.onclick=function(){ close(ov); faceScan(function(ok){
+      if(!ok){ auth(i,onOk,'Gesichts-Scan hat nicht geklappt. Nimm deinen PIN.'); return; }
+      if(!pinGet(i)){ pinMake(i); showPin(i,onOk); } else onOk(); }); };
+  }
+
   /* ---------- Panel ---------- */
   var panelOpen=false, curOv=null;
   function openPanel(){ settleIfNeeded(); if(curOv) return; paintPanel(); }
@@ -9295,7 +9356,7 @@ window.addEventListener('resize',()=>{try{kwvLayout()}catch(e){}});
       box.appendChild(p);
       var row=el('div','infBtnRow');
       var act=el('button','infB pri'); act.innerHTML='💳 Karte aktivieren (Gesichts-Scan)';
-      act.onclick=function(){ faceScan(function(ok){ if(ok){ S.active=true; S.until=now()+30*864e5; S.debt=S.debt||0; S.int=0; S.tick=now(); save(S); mountBtn(); toast('Infinite Card aktiv – du kannst im Shop mit Karte zahlen'); } paintPanel(); }); };
+      act.onclick=function(){ faceScan(function(ok){ if(ok){ S.active=true; S.until=now()+30*864e5; S.debt=S.debt||0; S.int=0; S.tick=now(); save(S); mountBtn(); toast('Infinite Card aktiv – du kannst im Shop mit Karte zahlen'); if(!pinGet(-1)){ pinMake(-1); paintPanel(); showPin(-1); return; } } paintPanel(); }); };
       row.appendChild(act); box.appendChild(row);
     }
     if(window.dfFaceIdSet&&window.dfFaceIdSet()){ var rs=el('button','infB sec'); rs.style.marginTop='10px'; rs.style.fontSize='13px'; rs.textContent='Face ID zurücksetzen'; rs.onclick=function(){ if(confirm('Face ID wirklich löschen? Danach musst du sie neu einrichten.')){ window.dfFaceIdReset(); toast('Face ID gelöscht'); paintPanel(); } }; box.appendChild(rs); }
@@ -9308,7 +9369,7 @@ window.addEventListener('resize',()=>{try{kwvLayout()}catch(e){}});
     pM.onclick=function(){ if(spendCoins(Math.round(S.debt))){ cleared(ov);} else { toast('Zu wenig Münzen – nimm die Karte oder die Werbung.'); } };
     var dd=Math.round(S.debt), bi=bestCardFor(dd), okP=bi>=0;
     var pC=el('button','infB '+(okP?'pri':'sec')); pC.innerHTML=okP?('💳 Mit '+cardName(bi)+'-Guthaben ('+nf(cardBal(bi))+')'):('💳 Mit Karten-Guthaben (höchstes: '+nf(maxCardBal())+')');
-    pC.onclick=function(){ var d=Math.round(S.debt), k=bestCardFor(d); if(k>=0&&cardSpend(k,d,'Schulden Infinite Card')){ cleared(ov);} else { toast('Zu wenig Karten-Guthaben auf einer Karte.'); } };
+    pC.onclick=function(){ var d=Math.round(S.debt), k=bestCardFor(d); if(k<0){ toast('Zu wenig Karten-Guthaben auf einer Karte.'); return; } auth(k,function(){ if(cardSpend(k,d,'Schulden Infinite Card')){ cleared(ov);} }); };
     row.appendChild(pM); row.appendChild(pC);
     if(forced){ var pA=el('button','infB ad'); pA.textContent='😣 Kann nicht zahlen → 1 Std. Werbung'; pA.onclick=function(){ startAd(ov); }; row.appendChild(pA); }
     return row;
@@ -9418,11 +9479,12 @@ window.addEventListener('resize',()=>{try{kwvLayout()}catch(e){}});
     if(!cardOwn(i)){
       var p0=el('p'); p0.innerHTML='Diese Karte ist noch gesperrt. Schalte sie einmalig frei, dann kannst du Münzen aufladen und bekommst <b>'+String(cardPct(i)).replace('.',',')+' % Bonus</b> auf jede Aufladung.'; box.appendChild(p0);
       var ub=el('button','infB pri'); ub.textContent='🔓 Freischalten für '+nf(TPRICE[i])+' 🪙'; ub.disabled=!(c!==Infinity&&c>=TPRICE[i]);
-      ub.onclick=function(){ if(cardUnlock(i)){ toast('✅ '+cardName(i)+' Card freigeschaltet'); paintCard(i); } else toast(c===Infinity?'Mit Cheat-Münzen nicht möglich.':'Zu wenig Münzen.'); };
+      ub.onclick=function(){ if(cardUnlock(i)){ toast('✅ '+cardName(i)+' Card freigeschaltet'); pinMake(i); paintCard(i); showPin(i); } else toast(c===Infinity?'Mit Cheat-Münzen nicht möglich.':'Zu wenig Münzen.'); };
       box.appendChild(ub); ov.appendChild(box); return;
     }
     var d=el('div'); d.style.cssText='text-align:center;margin:6px 0'; d.innerHTML='<div class="infNote">Guthaben</div><div class="infBig">'+nf(cardBal(i))+' 🪙</div>'; box.appendChild(d);
     var p=el('p'); p.innerHTML='Lade eigene Münzen auf die Karte und bekomme <b>'+String(cardPct(i)).replace('.',',')+' % Bonus</b> obendrauf. Zahlen kannst du damit im Shop („'+cardName(i)+' Card“) oder deine Infinite-Schulden begleichen.'; box.appendChild(p);
+    var pk=el('button','infB sec'); pk.textContent='🔑 PIN anzeigen (Gesichts-Scan)'; pk.onclick=function(){ faceScan(function(ok){ if(!ok){ toast('Scan hat nicht geklappt.'); return; } if(!pinGet(i)) pinMake(i); showPin(i); }); }; box.appendChild(pk);
     var row=el('div','infBtnRow');
     [100,500,1000,5000].forEach(function(v){ var b=el('button','infB sec'); b.innerHTML='➕ '+nf(v)+' 🪙 aufladen <small style="opacity:.7">(+'+nf(Math.floor(v*cardPct(i)/100))+' Bonus)</small>'; b.disabled=!(c===Infinity?false:c>=v);
       b.onclick=function(){ var r=cardTopUp(i,v); if(r>=0){ toast('+'+nf(v+r)+' 🪙 aufgeladen (Bonus '+nf(r)+')'); paintCard(i); } else toast(r===-1?'Zu wenig Münzen.':'Mit Cheat-Münzen nicht möglich.'); }; row.appendChild(b); });
@@ -9479,12 +9541,12 @@ window.addEventListener('resize',()=>{try{kwvLayout()}catch(e){}});
     o1.disabled=!(c===Infinity||c>=p); o1.onclick=function(){ close(ov); runBuy(b,p,'own'); }; box.appendChild(o1);
     var debt=Math.ceil(p*1.1);
     var o2=el('button','payOpt inf');
-    if(infActive()){ o2.innerHTML='<span style="display:flex;align-items:center;gap:10px"><i class="payLogo i"></i><span>Infinite Card<small>10 % Zinsen · du schuldest '+nf(debt)+' 🪙 (Gesichts-Scan)</small></span></span><span class="pr">'+nf(debt)+' 🪙</span>'; o2.onclick=function(){ close(ov); faceScan(function(ok){ if(ok) runBuy(b,p,'inf'); }); }; }
+    if(infActive()){ o2.innerHTML='<span style="display:flex;align-items:center;gap:10px"><i class="payLogo i"></i><span>Infinite Card<small>10 % Zinsen · du schuldest '+nf(debt)+' 🪙 (Gesichts-Scan)</small></span></span><span class="pr">'+nf(debt)+' 🪙</span>'; o2.onclick=function(){ close(ov); auth(-1,function(){ runBuy(b,p,'inf'); }); }; }
     else { o2.innerHTML='<span style="display:flex;align-items:center;gap:10px"><i class="payLogo i"></i><span>Infinite Card<small>Erst aktivieren (tippen)</small></span></span><span class="pr">'+nf(debt)+' 🪙</span>'; o2.onclick=function(){ close(ov); openPanel(); }; }
     box.appendChild(o2);
     TIERS.forEach(function(T,i){ if(!cardOwn(i)) return; var pb=cardBal(i); if(!(pb>0)&&i!==5) return; var o3=el('button','payOpt pl');
-      o3.innerHTML='<span style="display:flex;align-items:center;gap:10px"><i class="payLogo" style="background:'+T[4]+';border:1px solid #fff"></i><span>'+cardName(i)+' Card<small>Guthaben '+nf(pb)+' 🪙 · ohne Zinsen</small></span></span><span class="pr">'+nf(p)+' 🪙</span>';
-      o3.disabled=pb<p; o3.onclick=function(){ close(ov); runBuy(b,p,'card'+i); }; box.appendChild(o3); });
+      o3.innerHTML='<span style="display:flex;align-items:center;gap:10px"><i class="payLogo" style="background:'+T[4]+';border:1px solid #fff"></i><span>'+cardName(i)+' Card<small>Guthaben '+nf(pb)+' 🪙 · ohne Zinsen · Scan oder PIN</small></span></span><span class="pr">'+nf(p)+' 🪙</span>';
+      o3.disabled=pb<p; o3.onclick=function(){ close(ov); auth(i,function(){ runBuy(b,p,'card'+i); }); }; box.appendChild(o3); });
     box.appendChild(noteEl('Zinsen gibt es nur einmal pro Kauf – nicht pro Minute.'));
     ov.appendChild(box);
   }

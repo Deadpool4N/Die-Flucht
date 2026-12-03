@@ -1,7 +1,7 @@
 // Zentrale für „Die Flucht 3D“ auf Vercel: Spielerzahlen, Spiele-Zähler und Postfach (Bug-Meldungen)
 // Pfad im GitHub-Projekt: api/ops.js   ·   Speicher: Upstash Redis (Vercel → Storage → Upstash, Gratis-Plan)
 // Vercel trägt KV_REST_API_URL und KV_REST_API_TOKEN automatisch ein. Optional: ADMIN_KEY (Standard: 1709).
-import { randomBytes } from "node:crypto";
+import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 const DB_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const DB_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 const ADMIN_KEY = process.env.ADMIN_KEY || "1709";
@@ -68,6 +68,14 @@ export default async function handler(req, res) {
   if (!b || typeof b.a !== "string") return send({ error: "bad" }, 400);
   const now = Date.now();
   const sid = str(b.sid, 64);
+  if (["accget", "acclist", "admin", "del", "gift", "giftrev", "legacy", "recdel", "recset", "shot", "strip", "tadmin"].includes(b.a) && typeof b.key === "string" && b.key !== "") {
+    // Falscher Admin-Schlüssel: zählt als Fehlversuch (höchstens 8 pro Stunde und Netzwerk), damit man ihn nicht durchprobieren kann
+    const ip0 = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+    const ak = "df:rlak:" + hash(ip0 || sid || "x");
+    const [prev] = await db([["GET", ak]]);
+    if (+prev > 8) return send({ error: "limit" }, 429);                       // gesperrt, auch für den richtigen Schlüssel
+    if (b.key !== ADMIN_KEY) { const [fails] = await db([["INCR", ak]]); if (fails === 1) await db([["EXPIRE", ak, 3600]]); }
+  }
   try {
     switch (b.a) {
       case "hb": {                                    // Lebenszeichen (jede Minute)
@@ -517,6 +525,80 @@ export default async function handler(req, res) {
         if (!okc) return send({ ok: false, error: "auth" });
         return send({ ok: true, tok: rec.tok, ts: rec.ts, name: rec.name || "", data: rec.data || {} });
       }
+      case "rename": {                               // Namen ändern: nur mit dem Namens-Geheimnis des Accounts; der neue Name muss frei sein
+        const old = nkey(str(b.name, 14)), nsec = str(b.nsec, 40), tag = String(b.tag || "").toUpperCase();
+        const nm = str(b.to, 14).replace(/[<>&"'\\]/g, "").trim().replace(/\s+/g, " "), key = nkey(nm);
+        if (old.length < 2 || key.length < 2 || nsec.length < 8) return send({ error: "bad" }, 400);
+        if (RES_NAMES.has(key) || RES_NAMES.has(nkeyL(b.to, 30))) return send({ ok: false, taken: true });
+        const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+        const rk = "df:rlrn:" + hash(ip || sid || "x");
+        const [cnt] = await db([["INCR", rk]]);
+        if (cnt === 1) await db([["EXPIRE", rk, 3600]]);
+        if (cnt > 30) return send({ error: "limit" }, 429);
+        const oh = hash(nsec + "|n|" + old) + hash(old + "|n|" + nsec);
+        const [cur] = await db([["HGET", "df:nm", old]]);
+        if (!cur || cur !== oh) return send({ error: "auth" }, 403);
+        if (old === key) { await db([["HSET", "df:names", key, nm + "|" + now]]); return send({ ok: true, name: nm }); }   // nur Groß-/Kleinschreibung ändern
+        const [lim] = await db([["GET", "df:rnl:" + old]]);
+        if (lim) return send({ ok: false, wait: true });                          // höchstens eine Änderung alle 10 Minuten
+        const [seen] = await db([["HGET", "df:names", key]]);
+        if (seen) return send({ ok: false, taken: true });
+        const nh = hash(nsec + "|n|" + key) + hash(key + "|n|" + nsec);
+        const [won] = await db([["HSETNX", "df:nm", key, nh]]);
+        if (+won !== 1) return send({ ok: false, taken: true });
+        await db([["HDEL", "df:nm", old], ["HDEL", "df:names", old], ["HSET", "df:names", key, nm + "|" + now], ["SET", "df:rnl:" + key, "1", "EX", 600]]);
+        const [ex] = await db([["EXISTS", "df:tn:" + old]]);
+        if (+ex === 1) await db([["RENAME", "df:tn:" + old, "df:tn:" + key]]);
+        if (/^[A-HJ-NP-Z2-9]{4}$/.test(tag)) {
+          const [th, cur2] = await db([["HGET", "df:tags", tag], ["HGET", "df:cl", tag]]);
+          const sec = str(b.sec, 40);
+          if (th && sec.length >= 8 && th === hash(sec + "|" + tag) + hash(tag + "|" + sec)) {
+            await db([["HSET", "df:tagn", tag, nm]]);
+            try { const rec = cur2 ? JSON.parse(cur2) : null; if (rec) { rec.name = nm; await db([["HSET", "df:cl", tag, JSON.stringify(rec)]]); } } catch (e) {}
+          }
+        }
+        return send({ ok: true, name: nm });
+      }
+      case "mail": {                                 // E-Mail + Passwort zu einem Account hinzufügen (nur mit dem Geheimnis des Accounts). Passwort wird nur als scrypt-Hash gespeichert.
+        const tag = String(b.tag || "").toUpperCase(), sec = str(b.sec, 40);
+        const em = str(b.email, 120).trim().toLowerCase(), pw = String(b.pw == null ? "" : b.pw).slice(0, 100);
+        if (!/^[A-HJ-NP-Z2-9]{4}$/.test(tag) || sec.length < 8) return send({ error: "bad" }, 400);
+        if (!/^[^\s@<>"'\\]{1,64}@[^\s@<>"'\\]{1,80}\.[a-z]{2,24}$/.test(em)) return send({ ok: false, error: "email" });
+        if (pw.length < 8) return send({ ok: false, error: "pw" });
+        const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+        const rk = "df:rlml:" + hash(ip || sid || "x");
+        const [cnt] = await db([["INCR", rk]]);
+        if (cnt === 1) await db([["EXPIRE", rk, 3600]]);
+        if (cnt > 20) return send({ error: "limit" }, 429);
+        const [th] = await db([["HGET", "df:tags", tag]]);
+        if (!th || th !== hash(sec + "|" + tag) + hash(tag + "|" + sec)) return send({ error: "auth" }, 403);
+        const [taken, oldEm] = await db([["HGET", "df:mail", em], ["HGET", "df:tagmail", tag]]);
+        if (taken) { let o = null; try { o = JSON.parse(taken); } catch (e) {} if (!o || o.tag !== tag) return send({ ok: false, error: "used" }); }
+        const salt = randomBytes(16).toString("hex");
+        const h = scryptSync(pw, salt, 32).toString("hex");
+        const cmds = [["HSET", "df:mail", em, JSON.stringify({ tag, salt, h, t: now })], ["HSET", "df:tagmail", tag, em]];
+        if (oldEm && oldEm !== em) cmds.push(["HDEL", "df:mail", oldEm]);
+        await db(cmds);
+        return send({ ok: true });
+      }
+      case "mlogin": {                               // Anmelden mit E-Mail + Passwort: liefert den Account-Code zurück (Cloud-Stand muss existieren)
+        const em = str(b.email, 120).trim().toLowerCase(), pw = String(b.pw == null ? "" : b.pw).slice(0, 100);
+        if (!em || !pw) return send({ error: "bad" }, 400);
+        const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+        const rk = "df:rlmi:" + hash(ip || sid || "x"), rk2 = "df:rlmj:" + hash(em);
+        const [c1, c2] = await db([["INCR", rk], ["INCR", rk2]]);
+        if (c1 === 1) await db([["EXPIRE", rk, 3600]]);
+        if (c2 === 1) await db([["EXPIRE", rk2, 3600]]);
+        if (c1 > 20 || c2 > 8) return send({ error: "limit" }, 429);         // pro Adresse höchstens 8 Versuche pro Stunde
+        const [raw] = await db([["HGET", "df:mail", em]]);
+        let o = null; try { o = raw ? JSON.parse(raw) : null; } catch (e) {}
+        const test = scryptSync(pw, o ? o.salt : "0".repeat(32), 32);       // auch bei unbekannter Adresse rechnen (kein Zeitunterschied)
+        if (!o || !timingSafeEqual(test, Buffer.from(o.h, "hex"))) return send({ ok: false, error: "auth" });
+        const [cur] = await db([["HGET", "df:cl", o.tag]]);
+        let rec = null; try { rec = cur ? JSON.parse(cur) : null; } catch (e) {}
+        if (!rec) return send({ ok: false, error: "nocloud" });
+        return send({ ok: true, code: rec.code, name: rec.name || "" });
+      }
       case "accdel": {                                // Konto löschen: entfernt Account, Namen, Posteingang und Bestenlisten-Einträge (nur mit dem Geheimnis des Accounts)
         const tag = String(b.tag || "").toUpperCase(), sec = str(b.sec, 40), nsec = str(b.nsec, 40);
         const nm = str(b.name, 14).replace(/[<>&"'\\]/g, "").trim(), nk = nkey(nm);
@@ -528,7 +610,7 @@ export default async function handler(req, res) {
         let acc = 0, name = 0, lb = 0;
         if (/^[A-HJ-NP-Z2-9]{4}$/.test(tag) && sec.length >= 8) {
           const [h] = await db([["HGET", "df:tags", tag]]);
-          if (h && h === hash(sec + "|" + tag) + hash(tag + "|" + sec)) { await db([["HDEL", "df:tags", tag], ["HDEL", "df:tagn", tag], ["HDEL", "df:accs", tag], ["HDEL", "df:accd", tag], ["HDEL", "df:cl", tag]]); acc = 1; }
+          if (h && h === hash(sec + "|" + tag) + hash(tag + "|" + sec)) { await db([["HDEL", "df:tags", tag], ["HDEL", "df:tagn", tag], ["HDEL", "df:accs", tag], ["HDEL", "df:accd", tag], ["HDEL", "df:cl", tag]]); acc = 1; const [em] = await db([["HGET", "df:tagmail", tag]]); if (em) await db([["HDEL", "df:mail", em], ["HDEL", "df:tagmail", tag]]); }
         }
         if (nk.length >= 2 && nsec.length >= 8) {
           const [h] = await db([["HGET", "df:nm", nk]]);

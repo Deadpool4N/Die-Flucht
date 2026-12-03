@@ -9029,7 +9029,7 @@ function brGate(){const d=document.getElementById('brbox');if(!d)return;
   +'<div style="margin-top:30px;font-size:18px;font-weight:700">Elterliche Aufsicht</div><div style="max-width:560px;margin:6px auto;font-size:14px;color:#ccc;line-height:1.5">Eltern können <span style="color:#ff9000">scharfe Soßen sperren</span> und für Kinder immer nur die milde Variante bestellen.</div><div style="font-size:12px;color:#777;margin-top:14px">(Scherz-Seite aus „Die Flucht 3D“ – erfunden, keine echte Webseite)</div></div>';
  const back=()=>{brGateStop();d.style.background='#fff';d.style.color='#202124'};
  
- let busy=false;const seq=()=>{if(busy)return;busy=true;const go=()=>{if(!document.getElementById('brbox'))return;back();brOwn()};const my=Date.now();brGateAudio(BRGA2b,()=>{if(!document.getElementById('brbox'))return;brGateAudio(BRGA2,go)});setTimeout(go,20000)};d.querySelector('#brg18').onclick=seq;d.querySelector('#brgno').onclick=seq;
+ let busy=false,gone=false;const toDoener=()=>{if(gone||!document.getElementById('brbox'))return;gone=true;back();brOwn()};const toFeed=()=>{if(gone||!document.getElementById('brbox'))return;gone=true;back();if(window.openDoenerFeed){try{brClose();openDoenerFeed({gate:1});return}catch(e){console.error(e)}}brOwn()};d.querySelector('#brg18').onclick=()=>{if(busy)return;busy=true;try{const a=new Audio(BRGA2);a.muted=true;const p=a.play();if(p&&p.then)p.then(()=>{a.pause();a.currentTime=0;a.muted=false}).catch(()=>{a.muted=false});else{a.pause();a.muted=false}window.__dfA3=a}catch(e){}brGateAudio(BRGA2b,toFeed);setTimeout(toFeed,20000)};d.querySelector('#brgno').onclick=()=>{if(busy)return;busy=true;brGateStop();toDoener()};
  brGateAudio(BRGA1,null)}
 {const _g=brGo;brGo=async function(q){if(BRGT.test(String(q||''))){brGate();return}return _g.apply(this,arguments)}}
 {const _v=brView;brView=function(u){let h='';try{h=new URL(u).hostname}catch(e){}if(BRGT.test(h)){brGate();return}return _v.apply(this,arguments)}}
@@ -9362,7 +9362,217 @@ window.addEventListener('resize',()=>{try{kwvLayout()}catch(e){}});
   // Beim Laden prüfen, ob Schulden offen sind
   setTimeout(settleIfNeeded,1500);
 })();
+/* ===== Block 221: Döner-Feed – selbstgemachte animierte Döner-Clips (Zeichentrick),
+   zum Anschauen, Liken und Kommentieren. Alle Clips sind für jeden Spieler drin.
+   Likes & Kommentare speichern lokal auf dem Gerät (das Spiel hat keinen Server). ===== */
+(function(){
+  if(window.__doenerFeed) return; window.__doenerFeed=1;
+  function R(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}}
+  function W(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+  function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 
+  // Hintergründe + kleiner Döner-Baukasten als wiederverwendbare SVG-Teile
+  function doener(extra){ // ein Döner-Spieß/Wrap als SVG-Gruppe
+    return '<g>'+(extra||'')+'</g>';
+  }
+  // Jeder Clip ist eine animierte SVG-Szene (viewBox 0 0 300 400, Hochformat wie TikTok)
+  var CLIPS=[
+    {id:'spit', title:'Döner-Spieß am Grill 🔥', base:1240, scene:
+      '<rect width="300" height="400" fill="#2a1d14"/>'+
+      '<g opacity=".5"><rect x="40" y="40" width="220" height="320" fill="#3a271a"/></g>'+
+      '<rect x="146" y="40" width="8" height="320" fill="#6b6b73"/>'+
+      '<g class="df-spin" style="transform-origin:150px 200px">'+
+        '<path d="M150 70 C110 90 108 150 150 170 C110 185 106 250 150 270 C112 285 110 330 150 345 C190 330 188 285 150 270 C190 250 194 185 150 170 C190 150 190 90 150 70Z" fill="#b5651d"/>'+
+        '<path d="M150 70 C128 84 126 150 150 170 C128 185 124 250 150 270 C128 286 128 330 150 345 L150 70Z" fill="#8f4e16"/>'+
+      '</g>'+
+      '<g class="df-flick"><path d="M70 350 q10 -40 22 -10 q6 -28 20 -6 q10 -34 20 0" fill="none" stroke="#ff8a3c" stroke-width="6" stroke-linecap="round"/>'+
+      '<path d="M190 350 q10 -40 22 -10 q6 -28 20 -6 q10 -30 18 0" fill="none" stroke="#ffb03c" stroke-width="6" stroke-linecap="round" opacity=".8"/></g>'+
+      '<g class="df-shimmer" opacity=".25"><rect x="40" y="60" width="220" height="300" fill="url(#dfheat)"/></g>'},
+    {id:'cut', title:'Fleisch abschneiden 🔪', base:980, scene:
+      '<rect width="300" height="400" fill="#241a12"/>'+
+      '<rect x="138" y="30" width="7" height="340" fill="#6b6b73"/>'+
+      '<path d="M141 60 C104 80 104 150 141 168 C104 182 102 250 141 268 C106 282 106 330 141 344 C178 330 176 282 141 268 C178 250 180 182 141 168 C178 150 178 80 141 60Z" fill="#b5651d"/>'+
+      '<g class="df-knife" style="transform-origin:200px 200px"><rect x="150" y="150" width="120" height="10" rx="4" fill="#d7dae0"/><rect x="258" y="146" width="26" height="18" rx="4" fill="#3a2a1a"/></g>'+
+      '<g class="df-fall"><path d="M120 180 l24 6 l-8 16 l-20 -8z" fill="#c9772a"/></g>'+
+      '<g class="df-fall2"><path d="M118 220 l22 4 l-6 16 l-18 -6z" fill="#b5651d"/></g>'},
+    {id:'build', title:'Döner bauen – Schritt für Schritt 🥙', base:2015, scene:
+      '<rect width="300" height="400" fill="#17202a"/>'+
+      '<ellipse cx="150" cy="330" rx="118" ry="26" fill="#e8c88c"/>'+
+      '<g class="df-drop1"><rect x="70" y="0" width="160" height="34" rx="16" fill="#c9772a"/></g>'+
+      '<g class="df-drop2"><path d="M74 0 h152 l-10 28 h-132z" fill="#5fae3a"/></g>'+
+      '<g class="df-drop3"><ellipse cx="150" cy="0" rx="70" ry="16" fill="#e23b3b"/></g>'+
+      '<g class="df-wrap"><path d="M64 300 q86 -40 172 0 l-14 70 q-72 26 -144 0z" fill="#f0d49a"/></g>'},
+    {id:'bite', title:'Riesen-Biss 😋', base:3370, scene:
+      '<rect width="300" height="400" fill="#201a2e"/>'+
+      '<g class="df-pop" style="transform-origin:150px 210px">'+
+      '<path d="M70 250 q80 -150 160 0 q-10 70 -80 86 q-70 -16 -80 -86Z" fill="#f0d49a"/>'+
+      '<path d="M86 236 q64 -96 128 0 q-20 18 -64 18 q-44 0 -64 -18Z" fill="#b5651d"/>'+
+      '<path d="M96 240 q54 -20 108 0" fill="none" stroke="#5fae3a" stroke-width="10" stroke-linecap="round"/>'+
+      '<path d="M100 252 q50 -8 100 0" fill="none" stroke="#e23b3b" stroke-width="7" stroke-linecap="round" opacity=".8"/>'+
+      '<g class="df-bitemask"><circle cx="214" cy="250" r="0" fill="#201a2e"><animate attributeName="r" values="0;0;40;40;0" dur="2.2s" repeatCount="indefinite"/></circle></g>'+
+      '</g>'},
+    {id:'sauce', title:'Knoblisoße extra 🤤', base:1760, scene:
+      '<rect width="300" height="400" fill="#1b2420"/>'+
+      '<path d="M60 300 q90 -44 180 0 l-16 64 q-74 24 -148 0z" fill="#f0d49a"/>'+
+      '<path d="M74 300 q76 -28 152 0" fill="none" stroke="#b5651d" stroke-width="16" stroke-linecap="round"/>'+
+      '<g class="df-pour" style="transform-origin:150px 60px"><rect x="120" y="20" width="60" height="44" rx="10" fill="#dfe3ea"/><path d="M150 64 v40" stroke="#f3f4f0" stroke-width="10" stroke-linecap="round" class="df-stream"/></g>'+
+      '<circle class="df-splat" cx="150" cy="150" r="16" fill="#f3f4f0"/>'},
+    {id:'box', title:'Döner-Box mit Pommes 🍟', base:890, scene:
+      '<rect width="300" height="400" fill="#2c211a"/>'+
+      '<rect x="64" y="200" width="172" height="150" rx="14" fill="#e23b3b"/>'+
+      '<rect x="64" y="200" width="172" height="150" rx="14" fill="none" stroke="#fff" stroke-width="3" opacity=".3"/>'+
+      '<g class="df-steam"><path d="M120 200 q-10 -30 6 -56" stroke="#fff" stroke-width="6" fill="none" opacity=".4" stroke-linecap="round"/>'+
+      '<path d="M170 200 q12 -30 -4 -58" stroke="#fff" stroke-width="6" fill="none" opacity=".4" stroke-linecap="round"/></g>'+
+      '<g>'+[0,1,2,3,4,5].map(function(i){return '<rect x="'+(92+i*18)+'" y="'+(170+(i%2)*6)+'" width="12" height="60" rx="4" fill="#f2c14e"/>';}).join('')+'</g>'+
+      '<path d="M150 250 q40 -16 70 2" stroke="#b5651d" stroke-width="18" fill="none" stroke-linecap="round"/>'},
+    {id:'stand', title:'Aarons Döner – offen! 🏪', base:4120, scene:
+      '<rect width="300" height="400" fill="#101826"/>'+
+      '<rect x="40" y="150" width="220" height="180" fill="#f0a93c"/>'+
+      '<rect x="40" y="120" width="220" height="40" fill="#e23b3b"/>'+
+      '<text x="150" y="147" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="20" fill="#fff">AARONS DÖNER</text>'+
+      '<rect x="70" y="200" width="160" height="90" rx="8" fill="#243" opacity=".5"/>'+
+      '<g class="df-spin" style="transform-origin:150px 245px"><path d="M150 210 c-20 10 -20 60 0 70 c-20 8 -20 0 0 0 c20 -10 20 -60 0 -70Z" fill="#b5651d"/></g>'+
+      '<g class="df-blink"><circle cx="60" cy="110" r="7" fill="#ffe36b"/><circle cx="240" cy="110" r="7" fill="#ffe36b"/><circle cx="150" cy="100" r="7" fill="#ffe36b"/></g>'},
+    {id:'spicy', title:'Scharf-Challenge 🌶️🥵', base:5560, scene:
+      '<rect width="300" height="400" fill="#2a1414"/>'+
+      '<path d="M70 250 q80 -120 160 0 q-12 66 -80 82 q-68 -16 -80 -82Z" fill="#f0d49a"/>'+
+      '<path d="M90 240 q60 -84 120 0 q-20 16 -60 16 q-40 0 -60 -16Z" fill="#b5651d"/>'+
+      '<path d="M96 246 q54 -14 108 0" fill="none" stroke="#e23b3b" stroke-width="12" stroke-linecap="round"/>'+
+      '<g class="df-flick"><path d="M110 150 q10 -40 22 -10 q6 -28 20 -6 q10 -30 18 0" fill="none" stroke="#ff5a2c" stroke-width="7" stroke-linecap="round"/>'+
+      '<path d="M158 150 q10 -40 22 -10 q6 -24 18 -4" fill="none" stroke="#ffae2c" stroke-width="7" stroke-linecap="round"/></g>'+
+      '<g class="df-chili"><path d="M210 300 q24 -6 24 -30 q0 -8 -8 -8 q6 10 -4 22 q-8 10 -12 16Z" fill="#c0202a"/><path d="M226 262 q6 -8 14 -6" stroke="#3a8a2a" stroke-width="5" fill="none" stroke-linecap="round"/></g>'}
+  ];
+
+  function css(){
+    if(document.getElementById('df-feed-css'))return;
+    var s=document.createElement('style'); s.id='df-feed-css';
+    s.textContent=''
+      +'#dfFeedBtn{position:fixed;right:14px;bottom:82px;z-index:100030;width:58px;height:58px;border-radius:16px;border:0;cursor:pointer;background:linear-gradient(135deg,#e23b3b,#f0a93c);color:#fff;font-size:26px;box-shadow:0 8px 24px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}'
+      +'.dfFeed{position:fixed;inset:0;z-index:100045;background:#07080b;display:flex;flex-direction:column}'
+      +'.dfTop{display:flex;align-items:center;gap:10px;padding:12px 14px;color:#fff;font-family:system-ui,sans-serif;font-weight:800;font-size:17px;background:linear-gradient(#0a0b0f,rgba(10,11,15,0))}'
+      +'.dfTop .dfClose{margin-left:auto;background:#20222a;border:0;color:#fff;width:34px;height:34px;border-radius:50%;font-size:17px;cursor:pointer}'
+      +'.dfScroll{flex:1;overflow-y:auto;scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch}'
+      +'.dfCard{position:relative;height:100%;min-height:100%;scroll-snap-align:start;display:flex;align-items:center;justify-content:center}'
+      +'.dfCard svg{width:min(100%,440px);height:100%;display:block}'
+      +'.dfMeta{position:absolute;left:16px;right:78px;bottom:24px;color:#fff;font-family:system-ui,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.7)}'
+      +'.dfMeta .t{font-weight:800;font-size:18px;margin-bottom:4px}.dfMeta .u{font-size:13px;opacity:.85}'
+      +'.dfSide{position:absolute;right:12px;bottom:26px;display:flex;flex-direction:column;gap:16px;align-items:center}'
+      +'.dfAct{background:none;border:0;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:system-ui,sans-serif;font-size:12px}'
+      +'.dfAct .ic{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:24px}'
+      +'.dfAct.liked .ic{background:rgba(226,59,59,.28)}'
+      +'.dfCmt{position:fixed;inset:0;z-index:100046;background:rgba(0,0,0,.5);display:flex;align-items:flex-end}'
+      +'.dfCmtBox{width:100%;max-height:70vh;background:#14151a;border-radius:20px 20px 0 0;display:flex;flex-direction:column;color:#eceef2;font-family:system-ui,sans-serif}'
+      +'.dfCmtHd{padding:14px;font-weight:700;border-bottom:1px solid #23252d;display:flex}.dfCmtHd button{margin-left:auto;background:#20222a;border:0;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer}'
+      +'.dfCmtList{flex:1;overflow-y:auto;padding:10px 14px}.dfC{display:flex;gap:10px;padding:8px 0;font-size:14px}.dfC .av{width:30px;height:30px;border-radius:50%;background:#e23b3b;flex:none;display:flex;align-items:center;justify-content:center;font-size:14px}'
+      +'.dfC .nm{font-weight:700;font-size:12px;color:#ffd36b}'
+      +'.dfCmtAdd{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #23252d}.dfCmtAdd input{flex:1;background:#20222a;border:0;border-radius:18px;padding:10px 14px;color:#fff;font-size:15px}.dfCmtAdd button{background:#f0a93c;border:0;border-radius:18px;padding:0 16px;font-weight:700;cursor:pointer}'
+      +'@keyframes dfspin{to{transform:rotate(360deg)}}.df-spin{animation:dfspin 3.2s linear infinite}'
+      +'@keyframes dfflick{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-6px) scaleY(1.15)}}.df-flick{animation:dfflick .5s ease-in-out infinite}'
+      +'@keyframes dfknife{0%,100%{transform:translate(0,0) rotate(0)}40%{transform:translate(-70px,8px) rotate(-6deg)}60%{transform:translate(-70px,8px) rotate(-6deg)}}.df-knife{animation:dfknife 2.4s ease-in-out infinite}'
+      +'@keyframes dffall{0%,55%{opacity:0;transform:translate(0,0)}60%{opacity:1}100%{opacity:0;transform:translate(-30px,150px) rotate(140deg)}}.df-fall{animation:dffall 2.4s ease-in infinite}.df-fall2{animation:dffall 2.4s ease-in infinite;animation-delay:1.2s}'
+      +'@keyframes dfdrop{0%{transform:translateY(-120px);opacity:0}30%,100%{transform:translateY(0);opacity:1}}'
+      +'.df-drop1{animation:dfdrop 2.8s ease-out infinite}.df-drop2{animation:dfdrop 2.8s ease-out infinite;animation-delay:.5s}.df-drop3{animation:dfdrop 2.8s ease-out infinite;animation-delay:1s}'
+      +'@keyframes dfwrap{0%,60%{transform:scaleX(1)}80%{transform:scaleX(.7)}100%{transform:scaleX(.7)}}.df-wrap{animation:dfwrap 2.8s ease-in-out infinite;transform-origin:150px 330px}'
+      +'@keyframes dfpop{0%,100%{transform:scale(1)}20%{transform:scale(1.06)}}.df-pop{animation:dfpop 2.2s ease-in-out infinite}'
+      +'@keyframes dfpour{0%,100%{transform:rotate(0)}40%,70%{transform:rotate(38deg)}}.df-pour{animation:dfpour 3s ease-in-out infinite}'
+      +'@keyframes dfstream{0%,35%{opacity:0}45%,70%{opacity:1}80%,100%{opacity:0}}.df-stream{animation:dfstream 3s ease-in-out infinite}'
+      +'@keyframes dfsplat{0%,45%{r:4px;opacity:0}60%{opacity:1}100%{r:34px;opacity:.9}}.df-splat{animation:dfsplat 3s ease-in-out infinite}'
+      +'@keyframes dfsteam{0%{opacity:.5;transform:translateY(0)}100%{opacity:0;transform:translateY(-18px)}}.df-steam{animation:dfsteam 2s ease-in infinite}'
+      +'@keyframes dfblink{0%,100%{opacity:1}50%{opacity:.25}}.df-blink{animation:dfblink 1s step-end infinite}'
+      +'@keyframes dfchili{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-8px) rotate(-10deg)}}.df-chili{animation:dfchili 1.8s ease-in-out infinite;transform-origin:220px 280px}';
+    document.head.appendChild(s);
+  }
+
+  var PRE={spit:['Spieß sieht mega aus 🔥','Ich hab Hunger jetzt 🤤'],cut:['Sauber geschnitten 🔪','Dünn und knusprig, top'],build:['Extra Soße bitte!','So baut man einen Döner 👌'],bite:['Dieser Biss 😮','Richtig reingehauen 😋'],sauce:['Knobli forever 🧄','Zu viel Soße gibts nicht'],box:['Box mit Pommes > alles 🍟','Mittagessen gefunden'],stand:['Aaron, einmal alles! 🙌','Bester Laden der Stadt'],spicy:['Viel zu scharf 🥵','Challenge accepted 🌶️']};
+  function likes(){return R('dfDoenerLikes',{});}
+  function cmts(){return R('dfDoenerCmts',{});}
+
+  function openFeed(){
+    css();
+    var ov=document.createElement('div'); ov.className='dfFeed';
+    var top=document.createElement('div'); top.className='dfTop';
+    top.innerHTML='🥙 Döner-Feed';
+    var cl=document.createElement('button'); cl.className='dfClose'; cl.textContent='×'; cl.onclick=function(){ov.remove();};
+    top.appendChild(cl); ov.appendChild(top);
+    var sc=document.createElement('div'); sc.className='dfScroll'; ov.appendChild(sc);
+    var LK=likes();
+    CLIPS.forEach(function(cp){
+      var card=document.createElement('div'); card.className='dfCard';
+      card.innerHTML='<svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="dfheat" cx="50%" cy="100%" r="80%"><stop offset="0" stop-color="#ff7a2c"/><stop offset="1" stop-color="#ff7a2c" stop-opacity="0"/></radialGradient></defs>'+cp.scene+'</svg>';
+      var meta=document.createElement('div'); meta.className='dfMeta';
+      meta.innerHTML='<div class="t">'+esc(cp.title)+'</div><div class="u">@aarons_doener · Döner-Hub</div>';
+      card.appendChild(meta);
+      var side=document.createElement('div'); side.className='dfSide';
+      var liked=!!LK[cp.id];
+      var likeBtn=document.createElement('button'); likeBtn.className='dfAct'+(liked?' liked':'');
+      function paintLike(){likeBtn.innerHTML='<span class="ic">❤️</span><span>'+( cp.base+(LK[cp.id]?1:0) ).toLocaleString('de-DE')+'</span>';}
+      paintLike();
+      likeBtn.onclick=function(){var l=likes(); l[cp.id]=!l[cp.id]; W('dfDoenerLikes',l); LK=l; likeBtn.classList.toggle('liked',!!l[cp.id]); paintLike();};
+      var cList=(cmts()[cp.id]||[]);
+      var cCount=(PRE[cp.id]||[]).length+cList.length;
+      var cmtBtn=document.createElement('button'); cmtBtn.className='dfAct'; cmtBtn.innerHTML='<span class="ic">💬</span><span>'+cCount+'</span>';
+      cmtBtn.onclick=function(){openComments(cp);};
+      side.appendChild(likeBtn); side.appendChild(cmtBtn);
+      card.appendChild(side);
+      sc.appendChild(card);
+    });
+    document.body.appendChild(ov);
+  }
+
+  function openComments(cp){
+    var ov=document.createElement('div'); ov.className='dfCmt';
+    ov.onclick=function(e){if(e.target===ov)ov.remove();};
+    var box=document.createElement('div'); box.className='dfCmtBox';
+    box.innerHTML='<div class="dfCmtHd">Kommentare<button type="button">×</button></div>';
+    box.querySelector('button').onclick=function(){ov.remove();};
+    var list=document.createElement('div'); list.className='dfCmtList';
+    function row(name,txt){var r=document.createElement('div'); r.className='dfC'; r.innerHTML='<div class="av">'+esc((name||'?')[0].toUpperCase())+'</div><div><div class="nm">'+esc(name)+'</div><div>'+esc(txt)+'</div></div>'; return r;}
+    (PRE[cp.id]||[]).forEach(function(t,i){list.appendChild(row(['Mert','Lena','Can','Finn'][i%4],t));});
+    (cmts()[cp.id]||[]).forEach(function(c){list.appendChild(row(c.n||'Du',c.t));});
+    box.appendChild(list);
+    var add=document.createElement('div'); add.className='dfCmtAdd';
+    var inp=document.createElement('input'); inp.placeholder='Kommentar schreiben …'; inp.maxLength=140;
+    var snd=document.createElement('button'); snd.textContent='Senden';
+    function send(){var t=inp.value.trim(); if(!t)return; var all=cmts(); (all[cp.id]=all[cp.id]||[]).push({n:'Du',t:t}); W('dfDoenerCmts',all); list.appendChild(row('Du',t)); inp.value=''; list.scrollTop=list.scrollHeight;}
+    snd.onclick=send; inp.addEventListener('keydown',function(e){if(e.key==='Enter')send();});
+    add.appendChild(inp); add.appendChild(snd); box.appendChild(add);
+    ov.appendChild(box); document.body.appendChild(ov);
+  }
+
+  function mount(){ if(!document.body)return setTimeout(mount,200); if(document.getElementById('dfFeedBtn'))return; css();
+    var b=document.createElement('button'); b.id='dfFeedBtn'; b.title='Döner-Feed'; b.textContent='🥙'; b.onclick=openFeed; document.body.appendChild(b); }
+  mount();
+  window.openDoenerFeed=openFeed; // kann auch von der Döner-Hub-Seite geöffnet werden
+
+  // „pornhub.com" / „dönerhub" in Komet oder im Spiel-Browser -> Döner-Feed öffnen
+  function hookGate(){
+    try{
+      if(typeof brGate==='function' && !brGate.__df){
+        var _bg=brGate;
+        brGate=function(){ try{ if(typeof brClose==='function')brClose(); }catch(e){} try{ openFeed(); return; }catch(e){} return _bg.apply(this,arguments); };
+        brGate.__df=1;
+      }
+    }catch(e){}
+  }
+  // Die Döner-Hub-Seite (mit Tönen) bleibt erhalten – der Feed kommt erst nach „Ich bin 18 oder älter“ (Block 222).
+})();
+/* ===== Block 222: Döner-Hub – Ablauf: Seite öffnen = Ton 1 · „18 oder älter“ = Ton 2, dann Döner-Feed · „jünger als 18“ = sofort raus zu Aarons Döner · ein Video im Feed fertig geguckt = Ton 3, dann raus zu Aarons Döner ===== */
+{const DFLEN=10000;
+ const _of=window.openDoenerFeed;
+ if(typeof _of==='function')window.openDoenerFeed=function(o){const r=_of.apply(this,arguments);try{if(o&&o.gate){const L=document.querySelectorAll('.dfFeed');const ov=L[L.length-1];if(ov)dfGateWatch(ov)}}catch(e){console.error(e)}return r};
+ function dfGateWatch(ov){
+  if(!document.getElementById('dfProgCss')){const s=document.createElement('style');s.id='dfProgCss';s.textContent='.dfProg{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(255,255,255,.18);z-index:3}.dfProg i{display:block;height:100%;width:0;background:#f0a93c}';document.head.appendChild(s)}
+  const sc=ov.querySelector('.dfScroll');const bar=document.createElement('div');bar.className='dfProg';bar.innerHTML='<i></i>';ov.appendChild(bar);
+  const fill=bar.firstChild;let cur=-1,t0=0,done=false;
+  const idx=()=>sc?Math.round(sc.scrollTop/Math.max(1,sc.clientHeight)):0;
+  const finish=()=>{let gone=false;const go=()=>{if(gone)return;gone=true;try{ov.remove()}catch(e){}try{brOpen();brOwn()}catch(e){console.error(e)}};
+   try{const a=window.__dfA3;window.__dfA3=null;
+    if(a){a.muted=false;a.currentTime=0;a.onended=go;a.onerror=go;const p=a.play();if(p&&p.catch)p.catch(()=>brGateAudio(BRGA2,go))}
+    else brGateAudio(BRGA2,go)}catch(e){go()}
+   setTimeout(go,15000)};
+  const tick=now=>{if(done||!ov.isConnected)return;const i=idx();if(i!==cur){cur=i;t0=now}const p=Math.min(1,(now-t0)/DFLEN);fill.style.width=(p*100).toFixed(1)+'%';if(p>=1){done=true;finish();return}requestAnimationFrame(tick)};
+  requestAnimationFrame(tick)}
+}
 menuStart();
 requestAnimationFrame(frame);
 </script></body></html>

@@ -9176,20 +9176,18 @@ window.addEventListener('resize',()=>{try{kwvLayout()}catch(e){}});
 
   var haveCx = (typeof cxInfOn!=='undefined');
   function infActive(){return !!(S.active && S.until>now());}
-  // Unendlich Münzen, solange das Abo läuft (zusätzlich zu bestehenden Regeln)
-  if(haveCx){ var _oldInf=cxInfOn; cxInfOn=function(){ try{ if(infActive()) return true; }catch(e){} return _oldInf.apply(this,arguments); }; }
+  // (Keine unendlichen Münzen mehr: die Infinite Card ist jetzt eine Kreditkarte – man bezahlt damit im Shop und hat danach Schulden.)
   function coins(){ try{ if(typeof cxCoins==='function'){var c=cxCoins(); return c===Infinity?Infinity:c;} }catch(e){} try{return Math.max(0,Math.floor(+localStorage.getItem('dfCoins')||0));}catch(e){return 0;} }
   function spendCoins(n){ // echte Münzen abziehen (nur wenn kein Cheat-Infinite aktiv)
     try{ if(typeof cxSet==='function'){ var was=S.active; S.active=false; var bal=coins(); if(bal===Infinity){S.active=was; return true;} if(bal<n){S.active=was; return false;} cxSet(bal-n); S.active=was; return true; } }catch(e){}
     return false;
   }
 
-  /* ---------- Schulden wachsen, solange das Abo aktiv ist und man spielt ---------- */
+  /* ---------- Ablauf des Abrechnungsmonats prüfen (Schulden wachsen NICHT mehr mit der Zeit) ---------- */
   function tick(){
     if(!infActive()){ if(S.active && S.until<=now()){ S.active=false; save(S); settleIfNeeded(); } return; }
     var t=now(); if(!S.tick) S.tick=t;
     var dt=Math.min(60,(t-S.tick)/1000); S.tick=t;
-    if(document.visibilityState!=='hidden'){ S.debt+=dt*RATE_PER_SEC; }
     save(S); if(panelOpen) paintPanel();
   }
   setInterval(tick,5000);
@@ -9210,7 +9208,14 @@ window.addEventListener('resize',()=>{try{kwvLayout()}catch(e){}});
     +'.bcard::after{content:"";position:absolute;right:-30px;top:-30px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(255,211,107,.22),transparent 70%)}'
     +'.bcard .bt{font-size:12px;letter-spacing:.22em;color:#ffd36b;text-transform:uppercase}'
     +'.bcard .bn{font-size:22px;font-weight:800;letter-spacing:.04em}.bcard .bc{font-size:13px;color:#aeb2bd;letter-spacing:.18em}'
-    +'.bcard .chip{width:40px;height:30px;border-radius:7px;background:linear-gradient(135deg,#d9c07a,#9c7f3a)}'
+    +'.bcard .chip{width:42px;height:32px;border-radius:7px;background:linear-gradient(135deg,#e6cf8a,#9c7f3a);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}'
+    +'.bcard .btop{display:flex;justify-content:space-between;align-items:flex-start}.bcard .bw{color:#aeb2bd;font-size:18px;letter-spacing:-2px;transform:rotate(0)}'
+    +'.bcard .chiprow{display:flex;justify-content:flex-end;padding-right:16%;margin-top:-6px}'
+    +'.bcard .pinrow{display:flex;gap:10px;align-items:center;justify-content:flex-end;padding-right:16%;font-size:13px;color:#aeb2bd;letter-spacing:.12em}.bcard .pinrow b{color:#fff;letter-spacing:.35em;font-size:16px}'
+    +'.bcard.plat{background:linear-gradient(135deg,#f2f3f6 0%,#b9bec9 38%,#eef0f4 55%,#9097a5 100%);color:#1b1d23;box-shadow:inset 0 0 30px rgba(255,255,255,.5),0 10px 30px rgba(0,0,0,.45)}'
+    +'.bcard.plat::after{background:radial-gradient(circle,rgba(255,255,255,.55),transparent 70%)}.bcard.plat .bt{color:#4a4f5c}.bcard.plat .bn{color:#1b1d23}.bcard.plat .bc,.bcard.plat .bw,.bcard.plat .pinrow{color:#454a56}.bcard.plat .pinrow b{color:#14161b}'
+    +'.cardMini{position:fixed;left:6px;top:46%;z-index:100029;width:46px;height:30px;border-radius:6px;border:0;padding:0;cursor:pointer;opacity:.72;background:linear-gradient(135deg,#0a0a0c,#2b2d36);box-shadow:0 4px 12px rgba(0,0,0,.5);display:none}.cardMini::before{content:"";position:absolute;left:23px;top:6px;width:11px;height:8px;border-radius:2px;background:linear-gradient(135deg,#e6cf8a,#9c7f3a)}.cardMini::after{content:"••••";position:absolute;left:21px;bottom:3px;font-size:6px;color:#fff;letter-spacing:1px}.cardMini.show{display:block}'
+    +'.payOpt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:0;border-radius:14px;padding:13px 14px;margin-top:9px;font-size:15px;font-weight:700;cursor:pointer;text-align:left;color:#f0f1f4;background:#262932}.payOpt small{display:block;font-weight:500;font-size:12px;opacity:.8;margin-top:2px}.payOpt .pr{font-size:17px;white-space:nowrap}.payOpt:disabled{opacity:.45;cursor:default}.payOpt.inf{background:linear-gradient(135deg,#0b0b0d,#2b2d36)}.payOpt.pl{background:linear-gradient(135deg,#e8eaee,#a3a9b5);color:#14161b}.payLogo{width:34px;height:22px;border-radius:5px;flex:none}.payLogo.i{background:linear-gradient(135deg,#0a0a0c,#3a3d48);border:1px solid #555}.payLogo.p{background:linear-gradient(135deg,#f2f3f6,#8e95a3);border:1px solid #fff}'
     +'.infBtnRow{display:flex;flex-direction:column;gap:9px;margin-top:12px}'
     +'.infB{border:0;border-radius:14px;padding:13px 14px;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}'
     +'.infB.pri{background:linear-gradient(135deg,#ffd36b,#f0a93c);color:#1a1205}.infB.sec{background:#262932;color:#f0f1f4}'
@@ -9232,7 +9237,7 @@ window.addEventListener('resize',()=>{try{kwvLayout()}catch(e){}});
   /* ---------- Knopf ---------- */
   var btn=document.createElement('button');
   btn.id='infBtn'; btn.title='Infinite Card'; btn.textContent='💳';
-  btn.onclick=function(){openPanel();};
+  btn.onclick=function(){openWallet();};
   function mountBtn(){ if(!document.body)return setTimeout(mountBtn,200); if(!document.getElementById('infBtn')) document.body.appendChild(btn); btn.classList.toggle('on',infActive()); }
   mountBtn();
 
@@ -9277,19 +9282,20 @@ window.addEventListener('resize',()=>{try{kwvLayout()}catch(e){}});
     var x=el('button','infX'); x.textContent='×'; x.onclick=function(){close(ov);}; box.appendChild(x);
     box.appendChild(hcard());
     if(infActive()){
-      var h=el('h2'); h.textContent='Infinite Pass aktiv'; box.appendChild(h);
-      box.appendChild(rowEl('Unendliche Münzen','bis '+dateStr(S.until)));
+      var h=el('h2'); h.textContent='Infinite Card aktiv'; box.appendChild(h);
+      box.appendChild(rowEl('Nächste Abrechnung',dateStr(S.until)));
+      box.appendChild(rowEl('Zinsen','10 % einmalig pro Kauf'));
       var d=el('div'); d.style.textAlign='center'; d.style.margin='10px 0';
-      d.innerHTML='<div class="infNote">Schulden (wachsen, je länger du spielst)</div><div class="infBig">'+nf(S.debt)+' 🪙</div>';
+      d.innerHTML='<div class="infNote">Offene Schulden (Zinsen schon enthalten)</div><div class="infBig">'+nf(S.debt)+' 🪙</div>';
       box.appendChild(d);
       box.appendChild(payRow(ov,false));
     } else {
-      var h2=el('h2'); h2.textContent='Infinite Pass – 1 Monat'; box.appendChild(h2);
-      var p=el('p'); p.innerHTML='Einen Monat lang <b>unendlich Münzen</b>. Kostet kein echtes Geld. Dafür wachsen Schulden, die du am Ende mit Münzen oder der Infinite Card zurückzahlst – <b>plus 10 % Zinsen</b>. Wer nicht zahlt, schaut 1 Stunde Werbung.';
+      var h2=el('h2'); h2.textContent='Infinite Card – Kreditkarte'; box.appendChild(h2);
+      var p=el('p'); p.innerHTML='Kaufe im Shop auf Pump: Du bezahlst mit der Karte und schuldest der Bank danach den Preis <b>plus 10 % Zinsen</b> (einmal pro Kauf, nicht pro Minute). Kein echtes Geld. Am Abrechnungstag (nach 30 Tagen) zahlst du die Schulden mit Münzen oder dem Platinum-Guthaben zurück – sonst: 1 Stunde Werbung.';
       box.appendChild(p);
       var row=el('div','infBtnRow');
-      var act=el('button','infB pri'); act.innerHTML='💳 Mit Infinite Card aktivieren';
-      act.onclick=function(){ faceScan(function(ok){ if(ok){ S.active=true; S.until=now()+30*864e5; S.debt=S.debt||0; S.int=0; S.tick=now(); save(S); mountBtn(); toast('Infinite Pass aktiv – unendlich Münzen!'); } paintPanel(); }); };
+      var act=el('button','infB pri'); act.innerHTML='💳 Karte aktivieren (Gesichts-Scan)';
+      act.onclick=function(){ faceScan(function(ok){ if(ok){ S.active=true; S.until=now()+30*864e5; S.debt=S.debt||0; S.int=0; S.tick=now(); save(S); mountBtn(); toast('Infinite Card aktiv – du kannst im Shop mit Karte zahlen'); } paintPanel(); }); };
       row.appendChild(act); box.appendChild(row);
     }
     if(window.dfFaceIdSet&&window.dfFaceIdSet()){ var rs=el('button','infB sec'); rs.style.marginTop='10px'; rs.style.fontSize='13px'; rs.textContent='Face ID zurücksetzen'; rs.onclick=function(){ if(confirm('Face ID wirklich löschen? Danach musst du sie neu einrichten.')){ window.dfFaceIdReset(); toast('Face ID gelöscht'); paintPanel(); } }; box.appendChild(rs); }
@@ -9300,8 +9306,9 @@ window.addEventListener('resize',()=>{try{kwvLayout()}catch(e){}});
     var bal=coins(); var enough=(bal===Infinity)||(bal>=Math.round(S.debt));
     var pM=el('button','infB '+(enough?'pri':'sec')); pM.textContent='🪙 Mit Münzen zahlen ('+nf(S.debt)+')';
     pM.onclick=function(){ if(spendCoins(Math.round(S.debt))){ cleared(ov);} else { toast('Zu wenig Münzen – nimm die Karte oder die Werbung.'); } };
-    var pC=el('button','infB sec'); pC.innerHTML='💳 Mit Infinite Card (Gesichts-Scan)';
-    pC.onclick=function(){ faceScan(function(ok){ if(ok){ cleared(ov);} else if(forced){ paintSettle(); } }); };
+    var pb=platBal(); var okP=pb>=Math.round(S.debt);
+    var pC=el('button','infB '+(okP?'pri':'sec')); pC.innerHTML='💳 Mit Platinum-Guthaben ('+nf(pb)+')';
+    pC.onclick=function(){ var d=Math.round(S.debt); if(platSpend(d,'Schulden Infinite Card')){ cleared(ov);} else { toast('Zu wenig Platinum-Guthaben.'); } };
     row.appendChild(pM); row.appendChild(pC);
     if(forced){ var pA=el('button','infB ad'); pA.textContent='😣 Kann nicht zahlen → 1 Std. Werbung'; pA.onclick=function(){ startAd(ov); }; row.appendChild(pA); }
     return row;
@@ -9309,7 +9316,7 @@ window.addEventListener('resize',()=>{try{kwvLayout()}catch(e){}});
   function cleared(ov){ S.debt=0; S.int=0; S.active=false; S.until=0; save(S); mountBtn(); close(ov); toast('Schulden bezahlt ✔'); }
 
   /* ---------- Abrechnung, wenn der Pass abgelaufen ist ---------- */
-  function applyInt(){ if(!S.int && Math.round(S.debt)>0){ S.debt=S.debt*1.1; S.int=1; save(S); } }
+  function applyInt(){ /* Zinsen (10 %) sind schon beim Kauf in den Schulden */ }
   function settleIfNeeded(){
     if(!S.active && S.until && now()>=S.until && Math.round(S.debt)>0){ applyInt(); paintSettle(); }
     else if(S.active && S.until<=now()){ S.active=false; save(S); if(Math.round(S.debt)>0){ applyInt(); paintSettle(); } }
@@ -9321,8 +9328,8 @@ window.addEventListener('resize',()=>{try{kwvLayout()}catch(e){}});
     ov.addEventListener('__closed',function(){panelOpen=false;curOv=null;});
     var box=el('div','infCardUi');
     box.appendChild(hcard());
-    var h=el('h2'); h.textContent='Infinite Pass abgelaufen'; box.appendChild(h);
-    var p=el('p'); p.innerHTML='Dein Monat ist vorbei. Jetzt zahlst du deine Schulden zurück – <b>inklusive 10 % Zinsen</b>:'; box.appendChild(p);
+    var h=el('h2'); h.textContent='Abrechnung: Infinite Card'; box.appendChild(h);
+    var p=el('p'); p.innerHTML='Dein Abrechnungsmonat ist vorbei. Das schuldest du der Bank (die 10 % Zinsen sind schon dabei):'; box.appendChild(p);
     var d=el('div'); d.style.textAlign='center'; d.style.margin='8px 0'; d.innerHTML='<div class="infBig">'+nf(S.debt)+' 🪙</div>'; box.appendChild(d);
     box.appendChild(payRow(ov,true));
     box.appendChild(noteEl('Erst wenn die Schulden weg sind, geht’s normal weiter.'));
@@ -9356,11 +9363,109 @@ window.addEventListener('resize',()=>{try{kwvLayout()}catch(e){}});
   function el(t,c){var n=document.createElement(t);if(c)n.className=c;return n;}
   function overlay(block){ var o=el('div','infOv'); if(!block) o.addEventListener('click',function(e){ if(e.target===o) close(o); }); document.body.appendChild(o); return o; }
   function close(o){ try{o.dispatchEvent(new Event('__closed'));}catch(e){} try{o.remove();}catch(e){} if(curOv===o)curOv=null; }
-  function hcard(){ var c=el('div','bcard'); c.innerHTML='<div><div class="bt">Infinite</div></div><div class="chip"></div><div><div class="bn">∞ INFINITE CARD</div><div class="bc">GAME · MÜNZEN</div></div>'+(typeof DFGLAD==='string'?'<img class="bglad" alt="" src="'+DFGLAD+'">':''); return c; }
+  function hcard(){ var c=el('div','bcard'); c.innerHTML='<div class="btop"><div class="bt">Infinite</div><div class="bw">))) </div></div><div class="chiprow"><div class="chip"></div></div><div class="pinrow"><span>PIN</span><b>••••</b></div><div><div class="bn">∞ INFINITE CARD</div><div class="bc">GAME · KREDIT · 10 % ZINSEN</div></div>'+(typeof DFGLAD==='string'?'<img class="bglad" alt="" src="'+DFGLAD+'">':''); return c; }
+  function pcard(){ var c=el('div','bcard plat'); c.innerHTML='<div class="btop"><div class="bt">Platinum</div><div class="bw">))) </div></div><div class="chiprow"><div class="chip"></div></div><div class="pinrow"><span>PIN</span><b>••••</b></div><div><div class="bn">PLATINUM CARD</div><div class="bc">GUTHABEN · '+nf(platBal())+' 🪙</div></div>'; return c; }
   function rowEl(a,b){var r=el('div','infRow');var x=el('span');x.textContent=a;var y=el('b');y.textContent=b;r.appendChild(x);r.appendChild(y);return r;}
   function noteEl(t){var n=el('div','infNote');n.textContent=t;return n;}
   function dateStr(ms){try{return new Date(ms).toLocaleDateString('de-DE',{day:'numeric',month:'long'});}catch(e){return '';}}
   function toast(t){ var n=el('div'); n.textContent=t; n.style.cssText='position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:100050;background:#14151a;color:#fff;padding:11px 18px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.5);font-family:system-ui,sans-serif;font-size:14px'; document.body.appendChild(n); setTimeout(function(){n.style.transition='opacity .4s';n.style.opacity='0';setTimeout(function(){n.remove();},450);},2200); }
+
+  /* ================= Platinum Card: normale Karte mit Guthaben (+5 % Bonus beim Aufladen) ================= */
+  var PKEY='dfPlat';
+  function platLoad(){ try{ var o=JSON.parse(localStorage.getItem(PKEY)||'{}'); if(!o||typeof o!=='object')o={}; if(!(o.bal>=0))o.bal=0; if(!Array.isArray(o.log))o.log=[]; return o; }catch(e){ return {bal:0,log:[]}; } }
+  function platSave(o){ try{localStorage.setItem(PKEY,JSON.stringify(o));}catch(e){} }
+  function platBal(){ return Math.floor(platLoad().bal); }
+  function platAddLog(o,txt,a){ o.log.unshift({t:Date.now(),x:txt,a:a}); o.log=o.log.slice(0,40); }
+  function platSpend(a,why){ var o=platLoad(); a=Math.round(a); if(!(a>0)||o.bal<a) return false; o.bal-=a; platAddLog(o,why||'Kauf',-a); platSave(o); return true; }
+  function platTopUp(x){ // gibt Bonus zurück, -1 zu wenig Münzen, -2 nicht möglich
+    x=Math.round(x); if(!(x>0)) return 0; var c=coins(); if(c===Infinity) return -2; if(c<x) return -1;
+    if(!spendCoins(x)) return -1; var o=platLoad(), bonus=Math.floor(x*0.05); o.bal+=x+bonus; platAddLog(o,'Aufgeladen (+'+nf(bonus)+' Bonus)',x+bonus); platSave(o);
+    try{ if(typeof accSave==='function') accSave(true); }catch(e){} return bonus; }
+  function timeStr(ms){ try{ return new Date(ms).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
+  function paintPlat(){
+    if(curOv) close(curOv);
+    var ov=overlay(); curOv=ov; panelOpen=true; ov.addEventListener('__closed',function(){panelOpen=false;curOv=null;});
+    var box=el('div','infCardUi');
+    var x=el('button','infX'); x.textContent='×'; x.onclick=function(){close(ov);}; box.appendChild(x);
+    box.appendChild(pcard());
+    var h=el('h2'); h.textContent='Platinum Card'; box.appendChild(h);
+    var d=el('div'); d.style.cssText='text-align:center;margin:6px 0'; d.innerHTML='<div class="infNote">Guthaben</div><div class="infBig">'+nf(platBal())+' 🪙</div>'; box.appendChild(d);
+    var p=el('p'); p.innerHTML='Lade eigene Münzen auf die Karte und bekomme <b>5 % Bonus</b> obendrauf. Zahlen kannst du damit im Shop („Platinum Card“) oder deine Infinite-Schulden begleichen.'; box.appendChild(p);
+    var row=el('div','infBtnRow'); var c=coins();
+    [100,500,1000,5000].forEach(function(v){ var b=el('button','infB sec'); b.innerHTML='➕ '+nf(v)+' 🪙 aufladen <small style="opacity:.7">(+'+nf(Math.floor(v*0.05))+' Bonus)</small>'; b.disabled=!(c===Infinity?false:c>=v);
+      b.onclick=function(){ var r=platTopUp(v); if(r>=0){ toast('+'+nf(v+r)+' 🪙 aufgeladen (Bonus '+nf(r)+')'); paintPlat(); } else toast(r===-1?'Zu wenig Münzen.':'Mit Cheat-Münzen nicht möglich.'); }; row.appendChild(b); });
+    if(c!==Infinity&&c>=20){ var ab=el('button','infB pri'); ab.innerHTML='➕ Alle ('+nf(c)+' 🪙) aufladen'; ab.onclick=function(){ var r=platTopUp(c); if(r>=0){ toast('+'+nf(c+r)+' 🪙 aufgeladen (Bonus '+nf(r)+')'); paintPlat(); } }; row.appendChild(ab); }
+    box.appendChild(row);
+    var o=platLoad(); var hh=el('h2'); hh.style.marginTop='16px'; hh.textContent='Umsätze'; box.appendChild(hh);
+    if(!o.log.length) box.appendChild(noteEl('Noch keine Umsätze.')); else o.log.slice(0,12).forEach(function(l){ box.appendChild(rowEl(timeStr(l.t)+' · '+l.x,(l.a>0?'+':'')+nf(l.a)+' 🪙')); });
+    ov.appendChild(box);
+  }
+
+  /* ================= Kartenübersicht (💳-Knopf) ================= */
+  function openWallet(){
+    settleIfNeeded(); if(curOv) return;
+    var ov=overlay(); curOv=ov; panelOpen=true; ov.addEventListener('__closed',function(){panelOpen=false;curOv=null;});
+    var box=el('div','infCardUi');
+    var x=el('button','infX'); x.textContent='×'; x.onclick=function(){close(ov);}; box.appendChild(x);
+    var h=el('h2'); h.textContent='Meine Karten'; box.appendChild(h);
+    var b1=el('button'); b1.style.cssText='display:block;width:100%;border:0;background:none;padding:0;color:inherit;text-align:left;cursor:pointer';
+    b1.appendChild(hcard()); var t1=el('div','infNote'); t1.style.cssText='margin:-6px 0 10px;text-align:center'; t1.textContent=infActive()?('Aktiv · Schulden '+nf(S.debt)+' 🪙'):'Noch nicht aktiviert – tippen'; b1.appendChild(t1);
+    b1.onclick=function(){ close(ov); openPanel(); };
+    var b2=el('button'); b2.style.cssText=b1.style.cssText; b2.appendChild(pcard()); var t2=el('div','infNote'); t2.style.cssText='margin:-6px 0 4px;text-align:center'; t2.textContent='Guthaben '+nf(platBal())+' 🪙 · Aufladen +5 % Bonus'; b2.appendChild(t2);
+    b2.onclick=function(){ close(ov); paintPlat(); };
+    box.appendChild(b1); box.appendChild(b2); ov.appendChild(box);
+  }
+
+  /* ================= Bezahlen im Shop: eigene Münzen / Infinite Card / Platinum Card ================= */
+  function priceOf(b){ var t=''; if(b.hasAttribute('data-buyi')) t=b.textContent; else { var sm=b.previousElementSibling; t=sm?sm.textContent:''; } var n=parseInt(String(t).replace(/[^0-9]/g,''),10); return n>0?n:0; }
+  function runBuy(b,p,method){
+    var before=(typeof cxCoins==='function')?cxCoins():0;
+    window.__payBypass=1; var ok=false;
+    try{
+      if(method==='own'){ if(b.onclick) b.onclick.call(b); return; }
+      if(before===Infinity){ if(b.onclick) b.onclick.call(b); return; }
+      cxSet(before+p);                       // Preis „leihen“, damit der Shop normal abbucht
+      if(b.onclick) b.onclick.call(b);
+      var after=cxCoins();
+      if(after===before) ok=true; else cxSet(before); // nicht gekauft (z. B. schon im Besitz) -> zurück
+    }finally{ window.__payBypass=0; }
+    if(!ok) return;
+    if(method==='inf'){ S.debt=(S.debt||0)+Math.ceil(p*1.1); save(S); toast('💳 Gekauft · Schulden +'+nf(Math.ceil(p*1.1))+' 🪙'); }
+    else if(method==='plat'){ platSpend(p,'Shop-Kauf'); toast('💳 Mit Platinum bezahlt (−'+nf(p)+' 🪙)'); }
+    try{ if(typeof accSave==='function') accSave(true); }catch(e){}
+  }
+  function paySheet(b){
+    var p=priceOf(b); if(!p){ window.__payBypass=1; try{ if(b.onclick) b.onclick.call(b); } finally{ window.__payBypass=0; } return; }
+    if(curOv) close(curOv);
+    var ov=overlay(); curOv=ov; panelOpen=true; ov.addEventListener('__closed',function(){panelOpen=false;curOv=null;});
+    var box=el('div','infCardUi'); var x=el('button','infX'); x.textContent='×'; x.onclick=function(){close(ov);}; box.appendChild(x);
+    var h=el('h2'); h.textContent='Bezahlen'; box.appendChild(h);
+    var pp=el('p'); pp.innerHTML='Preis: <b>'+nf(p)+' 🪙</b>'; box.appendChild(pp);
+    var c=coins();
+    var o1=el('button','payOpt'); o1.innerHTML='<span>🪙 Mit eigenen Münzen bezahlen<small>Du hast '+(c===Infinity?'∞':nf(c))+' 🪙</small></span><span class="pr">'+nf(p)+' 🪙</span>';
+    o1.disabled=!(c===Infinity||c>=p); o1.onclick=function(){ close(ov); runBuy(b,p,'own'); }; box.appendChild(o1);
+    var debt=Math.ceil(p*1.1);
+    var o2=el('button','payOpt inf');
+    if(infActive()){ o2.innerHTML='<span style="display:flex;align-items:center;gap:10px"><i class="payLogo i"></i><span>Infinite Card<small>10 % Zinsen · du schuldest '+nf(debt)+' 🪙 (Gesichts-Scan)</small></span></span><span class="pr">'+nf(debt)+' 🪙</span>'; o2.onclick=function(){ close(ov); faceScan(function(ok){ if(ok) runBuy(b,p,'inf'); }); }; }
+    else { o2.innerHTML='<span style="display:flex;align-items:center;gap:10px"><i class="payLogo i"></i><span>Infinite Card<small>Erst aktivieren (tippen)</small></span></span><span class="pr">'+nf(debt)+' 🪙</span>'; o2.onclick=function(){ close(ov); openPanel(); }; }
+    box.appendChild(o2);
+    var pb=platBal(); var o3=el('button','payOpt pl');
+    o3.innerHTML='<span style="display:flex;align-items:center;gap:10px"><i class="payLogo p"></i><span>Platinum Card<small>Guthaben '+nf(pb)+' 🪙 · ohne Zinsen</small></span></span><span class="pr">'+nf(p)+' 🪙</span>';
+    o3.disabled=pb<p; o3.onclick=function(){ close(ov); runBuy(b,p,'plat'); }; box.appendChild(o3);
+    box.appendChild(noteEl('Zinsen gibt es nur einmal pro Kauf – nicht pro Minute.'));
+    ov.appendChild(box);
+  }
+  document.addEventListener('click',function(e){
+    if(window.__payBypass) return;
+    var b=e.target&&e.target.closest&&e.target.closest('[data-buys],[data-buyi],[data-buyc]'); if(!b) return;
+    e.stopImmediatePropagation(); e.preventDefault(); paySheet(b);
+  },true);
+
+  /* ================= Mini-Karte in jedem Spielmodus (nicht auf dem Startbildschirm) ================= */
+  var mini=document.createElement('button'); mini.className='cardMini'; mini.id='cardMini'; mini.title='Meine Karten'; mini.onclick=function(){ openWallet(); };
+  function onStartScreen(){ try{ var o=document.getElementById('ov'),b=document.getElementById('box'); return !!(o&&o.classList.contains('on')&&b&&b.querySelector('#shopopen')&&!document.getElementById('brbox')&&!document.getElementById('geoov')&&!document.getElementById('kometbox')&&!document.getElementById('f1ov')); }catch(e){ return false; } }
+  function mountMini(){ if(!document.body) return setTimeout(mountMini,200); if(!document.getElementById('cardMini')) document.body.appendChild(mini); }
+  mountMini(); setInterval(function(){ mini.classList.toggle('show',!onStartScreen()&&!curOv); },400);
 
   // Beim Laden prüfen, ob Schulden offen sind
   setTimeout(settleIfNeeded,1500);
@@ -9587,7 +9692,7 @@ window.addEventListener('resize',()=>{try{kwvLayout()}catch(e){}});
  +'@keyframes fidPulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(.965);opacity:.55}}'
  +'@keyframes fidMesh{0%{opacity:.35}50%{opacity:1}100%{opacity:.35}}';
  document.head.appendChild(st);
- const onStart=()=>{try{const o=document.getElementById('ov'),b=document.getElementById('box');return !!(o&&o.classList.contains('on')&&b&&b.querySelector('#shopopen')&&!document.getElementById('brbox')&&!document.getElementById('geoov')&&!document.getElementById('kometbox'))}catch(e){return false}};
+ const onStart=()=>{try{const o=document.getElementById('ov'),b=document.getElementById('box');return !!(o&&o.classList.contains('on')&&b&&b.querySelector('#shopopen')&&!document.getElementById('brbox')&&!document.getElementById('geoov')&&!document.getElementById('kometbox')&&!document.getElementById('f1ov'))}catch(e){return false}};
  const upd=()=>{const b=document.getElementById('infBtn');if(b)b.classList.toggle('dfHide',!onStart())};
  setInterval(upd,300);upd()}
 /* ===== Block 224: Face ID für die Infinite Card – echtes Gesichts-Erkennen (wie bei Apple: einmal einrichten, Kopf im Kreis drehen, danach erkennt die Karte nur dein Gesicht) · Gladiator-Helm auf der Karte
@@ -9631,7 +9736,7 @@ const DFGLAD='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALUAAADcCAYAAAA2qOA7
   +'.fidB{border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:600;cursor:pointer}.fidB.pri{background:#0a84ff;color:#fff}.fidB.sec{background:#2a2d35;color:#f2f3f5}'
   +'.fidSmall{font-size:12px;color:#7d828e;margin-top:10px;line-height:1.4}'
   +'.fidErr{color:#ff8a80}'
-  +'.bglad{position:absolute;right:16px;top:50%;height:62%;transform:translateY(-50%);opacity:.92;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5));pointer-events:none}';
+  +'.bglad{position:absolute;left:20px;top:42px;height:50%;opacity:.92;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5));pointer-events:none}';
  document.head.appendChild(css);
 
  window.dfFaceId=function(onDone){
@@ -9720,6 +9825,104 @@ function f1MenuRow(){const box=document.getElementById('box');if(!box||!box.quer
  g.insertAdjacentHTML('afterend','<div class="grp" style="margin-top:12px"><button class="row" id="f1open"><span class="ic" style="background:#e10600">🏎</span><span class="tx"><b>Formel 1</b><small>Rennmodus · 3D-Strecke, 5 Gegner, Runden · Münzen für die Top 6</small></span><i class="chev">›</i></button></div>');
  const b=box.querySelector('#f1open');if(b)b.onclick=f1Open}
 {const _m=menuStart;menuStart=function(){const r=_m.apply(this,arguments);try{f1MenuRow()}catch(e){console.error(e)}return r}}
+/* ===================== Konto & Sicherheit: Name ändern, E-Mail nachtragen, mit E-Mail anmelden ===================== */
+/* Ein Konto geht weiter nur mit Namen (ohne E-Mail). Die E-Mail samt Passwort kann man später hinzufügen; sie dient zum Anmelden auf einem neuen Gerät.
+   Das Passwort wird nie im Spiel gespeichert, der Server legt nur einen Hash ab. Die Adresse wird nicht per Mail bestätigt. */
+function ksCur(){try{const a=accReady()?accCur():null;return a&&!a.op&&!a.str&&!a.view?a:null}catch(e){return null}}
+function ksCleanName(n){n=String(n||'').replace(/[<>&"'\\\u0000-\u001f]/g,'').trim().replace(/\s+/g,' ').slice(0,14);try{n=mpCensor(n)}catch(e){}return n}
+async function ksRename(a,to){
+ to=ksCleanName(to);if(to.length<2)return 'Der Name braucht mindestens 2 Zeichen.';
+ const key=accNKey(to);if(accRes.includes(key)||accRes.includes(accNKeyL(to,30)))return 'Dieser Name ist schon vergeben. Such dir einen anderen aus.';
+ if(!a.nreg||!a.nsec){try{await accNameSync()}catch(e){}}
+ if(!a.nsec)return 'Der Name ist noch nicht bei der Zentrale angemeldet. Versuch es in einer Minute nochmal.';
+ const r=await opsPost({a:'rename',name:a.name,nsec:a.nsec,to,tag:a.tag||'',sec:a.sec||''});
+ if(!r)return 'Die Zentrale ist nicht erreichbar.';
+ if(r.taken)return 'Dieser Name ist schon vergeben. Such dir einen anderen aus.';
+ if(r.wait)return 'Bitte warte ein paar Minuten, bevor du den Namen nochmal änderst.';
+ if(r.error==='auth')return 'Der Name gehört auf dem Server nicht zu diesem Konto. Ändern geht nicht.';
+ if(r.error==='limit')return 'Zu viele Versuche. Probier es später.';
+ if(!r.ok)return 'Das hat nicht geklappt.';
+ const nn=r.name||to;a.name=nn;a.data=Object.assign({},a.data||{},{dfName:nn});
+ try{localStorage.setItem('dfName',nn)}catch(e){}try{MP.name=nn}catch(e){}
+ try{accStore();accSave(true)}catch(e){}try{cxAccPush(true)}catch(e){}
+ return '';}
+async function ksMail(a,em,pw){
+ em=String(em||'').trim();if(!/^\S+@\S+\.\S+$/.test(em))return 'Das sieht nicht nach einer E-Mail-Adresse aus.';
+ if(String(pw||'').length<8)return 'Das Passwort braucht mindestens 8 Zeichen.';
+ if(!a.tag||!a.sec)return 'Dein Konto ist noch nicht bei der Zentrale angemeldet. Versuch es in einer Minute nochmal.';
+ const r=await opsPost({a:'mail',tag:a.tag,sec:a.sec,email:em,pw});
+ if(!r)return 'Die Zentrale ist nicht erreichbar.';
+ if(r.error==='email')return 'Das sieht nicht nach einer E-Mail-Adresse aus.';
+ if(r.error==='pw')return 'Das Passwort braucht mindestens 8 Zeichen.';
+ if(r.error==='used')return 'Diese E-Mail gehört schon zu einem anderen Konto.';
+ if(r.error==='auth')return 'Dein Konto ist beim Server noch nicht bestätigt. Versuch es später nochmal.';
+ if(r.error==='limit')return 'Zu viele Versuche. Probier es später.';
+ if(!r.ok)return 'Das hat nicht geklappt.';
+ a.mail=em.slice(0,3)+'…'+em.slice(em.indexOf('@'));try{accStore()}catch(e){}return '';}
+async function ksLogin(em,pw){
+ em=String(em||'').trim();if(!em||!pw)return 'Bitte E-Mail und Passwort eingeben.';
+ const r=await opsPost({a:'mlogin',email:em,pw});
+ if(!r)return 'Die Zentrale ist nicht erreichbar.';
+ if(r.error==='limit')return 'Zu viele Versuche. Warte eine Stunde oder nutze deinen Code.';
+ if(r.error==='nocloud')return 'Dieses Konto wurde noch nicht in der Cloud gesichert. Nutze auf dem alten Gerät kurz das Spiel, dann geht es.';
+ if(!r.ok)return 'E-Mail oder Passwort stimmt nicht.';
+ return (await accLoginTag(r.code,r.name))||'';}
+function ksUI(){
+ const a=ksCur();let h='';
+ if(a){
+  h+='<div style="font-weight:700;margin:4px 0">Name ändern</div><input type="text" id="ks_n" maxlength="14" autocomplete="off" value="'+esc(a.name)+'" style="width:100%"><button id="ks_nb" class="g" style="margin-top:6px;width:100%">Namen speichern</button><div id="ks_nm" style="min-height:18px;font-size:13px"></div>';
+  h+='<div style="font-weight:700;margin:12px 0 4px">E-Mail hinzufügen</div>'+(a.mail?'<div style="font-size:13px;opacity:.8">Gespeichert: '+esc(a.mail)+' (du kannst sie unten ändern)</div>':'<div style="font-size:13px;opacity:.8">Optional. Damit kommst du auch auf einem neuen Gerät in dein Konto.</div>')+
+   '<input type="email" id="ks_e" autocomplete="off" placeholder="E-Mail" style="width:100%;margin-top:4px"><input type="password" id="ks_p" autocomplete="new-password" placeholder="Passwort (mind. 8 Zeichen)" style="width:100%;margin-top:4px"><button id="ks_eb" class="g" style="margin-top:6px;width:100%">E-Mail speichern</button><div id="ks_em" style="min-height:18px;font-size:13px"></div>';
+ } else h+='<div style="font-size:13px;opacity:.8">Dieses Konto kann hier nicht geändert werden.</div>';
+ h+='<div style="font-weight:700;margin:12px 0 4px">Mit E-Mail anmelden</div><input type="email" id="ks_le" autocomplete="off" placeholder="E-Mail" style="width:100%"><input type="password" id="ks_lp" autocomplete="current-password" placeholder="Passwort" style="width:100%;margin-top:4px"><button id="ks_lb" class="g" style="margin-top:6px;width:100%">Anmelden</button><div id="ks_lm" style="min-height:18px;font-size:13px"></div>';
+ const o=dfModal('👤 Konto &amp; Sicherheit',h,[{t:'Schließen'}]);
+ o.querySelectorAll('input').forEach(i=>['keydown','keyup','keypress'].forEach(n=>i.addEventListener(n,e=>e.stopPropagation())));
+ const say=(id,t,ok)=>{const e=o.querySelector('#'+id);if(e){e.textContent=t;e.style.color=ok?'#4cd964':'#ff6b6b'}};
+ const run=(btn,fn)=>{btn.onclick=async()=>{if(btn.disabled)return;btn.disabled=true;try{await fn()}catch(e){say('ks_lm','Fehler: '+(e&&e.message||e))}btn.disabled=false}};
+ let b=o.querySelector('#ks_nb');if(b&&a)run(b,async()=>{const e=await ksRename(a,o.querySelector('#ks_n').value);if(e)return say('ks_nm',e);say('ks_nm','✓ Name geändert. Das Spiel lädt neu …',1);setTimeout(()=>{try{qReload()}catch(x){location.reload()}},900)});
+ b=o.querySelector('#ks_eb');if(b&&a)run(b,async()=>{const e=await ksMail(a,o.querySelector('#ks_e').value,o.querySelector('#ks_p').value);if(e)return say('ks_em',e);o.querySelector('#ks_p').value='';say('ks_em','✓ E-Mail gespeichert. Das Passwort gibt es nur bei dir, merk es dir gut.',1)});
+ b=o.querySelector('#ks_lb');run(b,async()=>{say('ks_lm','Anmelden …',1);const e=await ksLogin(o.querySelector('#ks_le').value,o.querySelector('#ks_lp').value);if(e)say('ks_lm',e)});
+}
+function ksMenuRow(){const box=document.getElementById('box');if(!box||!box.querySelector||!box.querySelector('#shopopen'))return;const old=box.querySelector('#ksopen');if(old){const g=old.closest('.grp');if(g)g.remove()}
+ const a=box.querySelector('#f1open')||box.querySelector('#geoopen')||box.querySelector('#shopopen'),g=a&&a.closest('.grp');if(!g)return;
+ g.insertAdjacentHTML('afterend','<div class="grp" style="margin-top:12px"><button class="row" id="ksopen"><span class="ic" style="background:#5856d6">👤</span><span class="tx"><b>Konto &amp; Sicherheit</b><small>Name ändern · E-Mail hinzufügen · mit E-Mail anmelden</small></span><i class="chev"></i></button></div>');
+ const b=box.querySelector('#ksopen');if(b)b.onclick=ksUI}
+{const _m=menuStart;menuStart=function(){const r=_m.apply(this,arguments);try{ksMenuRow()}catch(e){console.error(e)}return r}}
+/* ===================== Mikrotransaktionen – VORBEREITET, AUSGESCHALTET ===================== */
+/* Solange DF_MT_ON false ist, zeigt das Spiel nichts davon und schickt nichts an den Server. Der Server (api/pay.js) hat einen zweiten Schalter (MT_ENABLED + Stripe-Schlüssel).
+   Bezahlt wird auf der fertigen Stripe-Seite. Preise und Münzmengen kennt nur der Server. Kartendaten sehen weder das Spiel noch der Server. */
+const DF_MT_ON=false;
+const dfMT={on:DF_MT_ON};
+function mtAcc(){try{const a=accReady()?accCur():null;return a&&!a.op&&!a.str&&!a.view&&a.tag&&a.sec?a:null}catch(e){return null}}
+async function mtUI(){
+ if(!dfMT.on)return;const a=mtAcc();
+ if(!a)return toast('Für Käufe brauchst du ein angemeldetes Konto.','err');
+ const o=dfModal('🪙 Münzen kaufen','<div id="mt_b" style="font-size:13px;opacity:.85">Lade …</div>',[{t:'Schließen'}]);
+ const r=await mtPost({a:'packs',tag:a.tag,sec:a.sec});
+ const box=o.querySelector('#mt_b');if(!box)return;
+ if(!r||!r.ok||!r.packs){box.textContent='Kaufen ist gerade nicht möglich.';return}
+ box.innerHTML='<label style="display:flex;gap:8px;align-items:flex-start;margin-bottom:10px"><input type="checkbox" id="mt_ok" style="margin-top:3px"><span>Ich bin erwachsen oder habe die Erlaubnis meiner Eltern. Bezahlt wird sicher bei Stripe, das Spiel sieht keine Kartendaten.</span></label>'+
+  r.packs.map(p=>'<button class="g" data-mp="'+esc(p.id)+'" style="width:100%;margin:4px 0">'+esc(p.label)+' · '+(p.cents/100).toFixed(2).replace('.',',')+' €</button>').join('')+'<div id="mt_m" style="min-height:18px;font-size:13px;color:#ff6b6b"></div>';
+ box.querySelectorAll('[data-mp]').forEach(b=>b.onclick=async()=>{
+  const m=box.querySelector('#mt_m');if(!box.querySelector('#mt_ok').checked){m.textContent='Bitte bestätige zuerst die Erlaubnis.';return}
+  b.disabled=true;const c=await mtPost({a:'checkout',tag:a.tag,sec:a.sec,pack:b.dataset.mp,adult:true});
+  if(c&&c.ok&&c.url&&/^https:\/\/checkout\.stripe\.com\//.test(c.url)){location.href=c.url;return}
+  m.textContent='Das hat nicht geklappt.';b.disabled=false})}
+async function mtPost(b){try{const r=await fetch('/api/pay',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});return await r.json()}catch(e){return null}}
+async function mtReturn(){
+ if(!dfMT.on)return;let p='';try{p=new URLSearchParams(location.search).get('paid')||''}catch(e){}if(!p)return;
+ try{history.replaceState(null,'',location.pathname)}catch(e){}
+ if(p==='cancel')return toast('Kauf abgebrochen.');const a=mtAcc();if(!a||!/^cs_/.test(p))return;
+ const r=await mtPost({a:'claim',tag:a.tag,sec:a.sec,session:p});
+ if(r&&r.ok&&r.coins>0){cxAdd(r.coins);toast('✅ '+r.coins+' Münzen gutgeschrieben. Danke!','good')}
+ else if(r&&r.already)toast('Dieser Kauf wurde schon gutgeschrieben.')
+ else toast('Zahlung noch nicht bestätigt. Versuch es gleich nochmal über die Seite.','err')}
+function mtMenuRow(){if(!dfMT.on)return;const box=document.getElementById('box');if(!box||!box.querySelector||!box.querySelector('#shopopen'))return;const old=box.querySelector('#mtopen');if(old){const g=old.closest('.grp');if(g)g.remove()}
+ const a=box.querySelector('#ksopen')||box.querySelector('#shopopen'),g=a&&a.closest('.grp');if(!g)return;
+ g.insertAdjacentHTML('afterend','<div class="grp" style="margin-top:12px"><button class="row" id="mtopen"><span class="ic" style="background:#ff9f0a">🪙</span><span class="tx"><b>Münzen kaufen</b><small>Sicher bezahlen bei Stripe</small></span><i class="chev"></i></button></div>');
+ const b=box.querySelector('#mtopen');if(b)b.onclick=mtUI}
+{const _m=menuStart;menuStart=function(){const r=_m.apply(this,arguments);try{mtMenuRow()}catch(e){console.error(e)}return r}}
+setTimeout(()=>{try{mtReturn()}catch(e){}},3000);
 menuStart();
 requestAnimationFrame(frame);
 </script></body></html>

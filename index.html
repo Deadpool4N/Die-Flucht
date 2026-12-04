@@ -9332,6 +9332,44 @@ window.addEventListener('resize',()=>{try{kwvLayout()}catch(e){}});
       if(!pinGet(i)){ pinMake(i); showPin(i,onOk); } else onOk(); }); };
   }
 
+
+  /* ---------- Lichtstreifen + Rückseite (Karte drehen) ---------- */
+  (function(){ var st=document.createElement('style'); st.textContent=
+   '.flipw{display:flow-root;perspective:1100px;margin:14px 0;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}'
+  +'.flipw .bcard,.flipw .gk.gc{margin:0}'
+  +'.flipin{position:relative;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,.7,.2,1)}'
+  +'.flipw.back .flipin{transform:rotateY(180deg)}'
+  +'.flipin>.fface{-webkit-backface-visibility:hidden;backface-visibility:hidden}'
+  +'.flipw .flipin>.fface.cbk{position:absolute;left:0;top:0;width:100%;height:100%;box-sizing:border-box;transform:rotateY(180deg);padding:0;display:block;overflow:hidden}'
+  +'.flipw .cbk::after{display:none}'
+  +'.shine{position:absolute;top:-20%;left:0;width:38%;height:140%;pointer-events:none;z-index:5;transform:translateX(-160%) skewX(-18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.07) 30%,rgba(255,255,255,.38) 50%,rgba(255,255,255,.07) 70%,transparent);animation:dfShine 3.8s ease-in-out infinite}'
+  +'@keyframes dfShine{0%{transform:translateX(-160%) skewX(-18deg)}55%,100%{transform:translateX(420%) skewX(-18deg)}}'
+  +'.cbk .mag{position:absolute;left:0;right:0;top:11%;height:17%;background:linear-gradient(#050505,#1a1a1a 50%,#050505)}'
+  +'.cbk .sig{position:absolute;left:6%;top:38%;width:64%;height:19%;background:repeating-linear-gradient(135deg,#fff 0 6px,#e9ecf2 6px 8px);border-radius:3px;display:flex;align-items:center;padding:0 3.5%;box-sizing:border-box;overflow:hidden}'
+  +'.cbk .sig b{font:italic 700 clamp(14px,5.2vw,22px)/1 "Brush Script MT","Segoe Script","Snell Roundhand",cursive;color:#12203f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.02em}'
+  +'.cbk .cvv{position:absolute;left:73%;top:38%;width:21%;height:19%;background:#fff;border-radius:3px;display:flex;align-items:center;justify-content:center;font:700 clamp(12px,3.6vw,16px)/1 monospace;color:#111;font-style:italic}'
+  +'.cbk .cvl{position:absolute;left:73%;top:58.5%;font-size:8px;letter-spacing:.14em;opacity:.7}'
+  +'.cbk .fine{position:absolute;left:6%;right:6%;bottom:9%;font-size:7.5px;line-height:1.45;opacity:.65;letter-spacing:.02em}'
+  +'.cbk .bl{position:absolute;left:6%;top:6%;font-size:9px;letter-spacing:.22em;opacity:.85}'
+  +'.flipHint{display:block;margin:-6px auto 6px;border:0;background:#2a2c34;color:#fff;border-radius:99px;padding:7px 16px;font-size:13px;cursor:pointer}'
+  ; document.head.appendChild(st); })();
+  function cardUserName(){ var n=''; try{ n=localStorage.getItem('dfName')||''; }catch(e){} try{ if(!n&&typeof MP!=='undefined'&&MP&&MP.name) n=MP.name; }catch(e){} n=String(n||'').replace(/[<>&"]/g,'').trim(); return n||'Spieler'; }
+  function cvvFor(i,n){ var h=7*(i+3); for(var k=0;k<n.length;k++) h=(h*31+n.charCodeAt(k))%1000; return ('00'+h).slice(-3); }
+  function flipCard(front,i){
+    var w=el('div','flipw'), inn=el('div','flipin'); front.classList.add('fface');
+    var name=cardUserName(), tn=(i<0?'Infinite':TIERS[i][0]);
+    var back=el('div',front.className.replace(' lock','').replace('fface','').trim()+' fface cbk');
+    back.style.background=front.style.background; back.style.color=front.style.color;
+    back.innerHTML='<div class="bl">'+tn.toUpperCase()+' CARD</div><div class="mag"></div><div class="sig"><b>'+name+'</b></div><div class="cvv">'+cvvFor(i,name)+'</div><div class="cvl">CVV</div>'
+      +'<div class="fine">Nur gültig in Die Flucht 3D (Studio Moon Games). Kein echtes Geld. Unterschrift = Spielername. Bei Verlust Konto sperren.</div><i class="shine" style="animation-delay:-1.9s"></i>';
+    var sh=document.createElement('i'); sh.className='shine'; front.appendChild(sh);
+    inn.appendChild(front); inn.appendChild(back); w.appendChild(inn);
+    w.onclick=function(){ w.classList.toggle('back'); };
+    var wrap=document.createElement('div'); wrap.appendChild(w);
+    var b=el('button','flipHint'); b.textContent='🔄 Karte umdrehen'; b.onclick=function(e){ e.stopPropagation(); w.classList.toggle('back'); }; wrap.appendChild(b);
+    return wrap;
+  }
+
   /* ---------- Panel ---------- */
   var panelOpen=false, curOv=null;
   function openPanel(){ settleIfNeeded(); if(curOv) return; paintPanel(); }
@@ -9340,8 +9378,8 @@ window.addEventListener('resize',()=>{try{kwvLayout()}catch(e){}});
     var ov=overlay(); curOv=ov; panelOpen=true;
     ov.addEventListener('__closed',function(){panelOpen=false;curOv=null;});
     var box=el('div','infCardUi');
-    var x=el('button','infX'); x.textContent='×'; x.onclick=function(){close(ov);}; box.appendChild(x);
-    box.appendChild(hcard());
+    var x=el('button','infX'); x.textContent='×'; x.onclick=function(){close(ov); openWallet();}; box.appendChild(x);
+    box.appendChild(flipCard(hcard(),-1));
     if(infActive()){
       var h=el('h2'); h.textContent='Infinite Card aktiv'; box.appendChild(h);
       box.appendChild(rowEl('Nächste Abrechnung',dateStr(S.until)));
@@ -9388,7 +9426,7 @@ window.addEventListener('resize',()=>{try{kwvLayout()}catch(e){}});
     var ov=overlay(true); curOv=ov; panelOpen=true;
     ov.addEventListener('__closed',function(){panelOpen=false;curOv=null;});
     var box=el('div','infCardUi');
-    box.appendChild(hcard());
+    box.appendChild(flipCard(hcard(),-1));
     var h=el('h2'); h.textContent='Abrechnung: Infinite Card'; box.appendChild(h);
     var p=el('p'); p.innerHTML='Dein Abrechnungsmonat ist vorbei. Das schuldest du der Bank (die 10 % Zinsen sind schon dabei):'; box.appendChild(p);
     var d=el('div'); d.style.textAlign='center'; d.style.margin='8px 0'; d.innerHTML='<div class="infBig">'+nf(S.debt)+' 🪙</div>'; box.appendChild(d);
@@ -9476,8 +9514,8 @@ window.addEventListener('resize',()=>{try{kwvLayout()}catch(e){}});
     if(curOv) close(curOv);
     var ov=overlay(); curOv=ov; panelOpen=true; ov.addEventListener('__closed',function(){panelOpen=false;curOv=null;});
     var box=el('div','infCardUi');
-    var x=el('button','infX'); x.textContent='×'; x.onclick=function(){close(ov);}; box.appendChild(x);
-    box.appendChild(pcard(i));
+    var x=el('button','infX'); x.textContent='×'; x.onclick=function(){close(ov); openWallet();}; box.appendChild(x);
+    box.appendChild(flipCard(pcard(i),i));
     var h=el('h2'); h.textContent=cardName(i)+' Card'; box.appendChild(h);
     var c=coins();
     if(!cardOwn(i)){
